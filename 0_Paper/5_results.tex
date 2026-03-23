@@ -1,0 +1,529 @@
+\section{Results}\label{sec:results}
+
+This section presents the numerical outcomes of the joint EV--power co-optimisation
+for the 24-hour, 3-node urban microgrid described in Section~\ref{sec:study_area}.
+Results are organised around three interlinked phenomena:
+(i)~the formation of spatially differentiated locational marginal prices,
+(ii)~the EV fleet response through coordinated charging and V2G, and
+(iii)~the composite incentive signal that bridges the power and mobility domains.
+
+%-----------------------------------------------------------------------
+\subsection{Locational Marginal Prices}\label{sec:res_lmp}
+
+Figure~\ref{fig:lmp} shows the 24-hour LMP trajectories at all three nodes
+and the inter-nodal LMP spread.
+Three distinct price regimes emerge during the day.
+
+\textbf{Overnight baseline (00:00--09:00).}
+Prior to solar generation, all three nodes settle at approximately
+40\,\$/MWh---the marginal cost of the baseload unit at Node~Res.
+With Node~Com's overnight non-EV demand at only 0.8\,MW (the new
+peaky commercial profile), Line~Res--Com (1.5\,MW) is sufficient to
+import cheaply from Node~Res, so the peaker at Node~Com does not dispatch
+at night.
+Similarly, Node~Ind's flat 1.5\,MW load can be supplied via Line~Res--Ind
+(1.6\,MW) from Node~Res.
+The baseload unit (40\,\$/MWh) is therefore the marginal resource
+at all three nodes overnight, yielding a spatially uniform LMP of
+$\approx$\,40\,\$/MWh.
+
+\textbf{Solar period with congestion (10:00--17:00).}
+Solar output at Node~Res (4\,MW peak, 0\,\$/MWh) suppresses
+LMP$_{\mathrm{Res}}$ to 40\,\$/MWh by displacing the baseload as the marginal unit.
+However, the thermal limit of Line~Res--Com prevents cheap solar power from
+reaching Node~Com, forcing the local peaker (4\,MW, 130\,\$/MWh) to dispatch
+there.
+This congestion-driven wedge simultaneously produces the lowest system price
+at Node~Res (40\,\$/MWh) and the highest at Node~Com (130\,\$/MWh).
+The mid-merit unit at Node~Ind (80\,\$/MWh) sets its local price, yielding
+LMP$_{\mathrm{Ind}} \approx 80$--90\,\$/MWh during this window.
+
+\textbf{Post-solar transition (17:00--24:00).}
+Once solar output falls, the OD-driven EV availability redistributes charging
+and V2G activity.
+LMP$_{\mathrm{Com}}$ falls sharply as V2G discharge at Node~Com supplements local supply,
+while LMP$_{\mathrm{Ind}}$ rises as the mid-merit and peaker units cover residual demand
+at Nodes~Ind and~Com respectively.
+
+The maximum inter-nodal LMP spread reaches \textbf{90\,\$/MWh} (Node~Com
+minus Node~Res, attained at 10:00 when solar is fully ramped and Line~Res--Com
+is thermally constrained at 1.5\,MW), confirming that the chosen network
+parameters successfully induce meaningful congestion and spatial price
+differentiation---a prerequisite for the V2G arbitrage studied below.
+The overall LMP range across all nodes and hours is
+\textbf{[17, 130]\,\$/MWh}; the minimum of 17\,\$/MWh occurs
+during peak solar hours when EV V2G dispatch (effective cost $\approx\kappa =
+3$\,\$/MWh plus round-trip loss) partially sets the nodal marginal price
+at Node~Res.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{1_Figures/fig04_lmp.pdf}
+    \caption{(a)~Locational marginal prices at all three nodes over the 24-hour
+             horizon.  (b)~Inter-nodal LMP spread (Node~Com$-$Node~Res congestion rent,
+             and Node~Ind$-$Node~Res).
+             The maximum spread of 90\,\$/MWh occurs at 10:00 when solar generation
+             fully loads Line~Res--Com.}
+    \label{fig:lmp}
+\end{figure}
+
+%-----------------------------------------------------------------------
+\subsection{Generator Dispatch}\label{sec:res_gen}
+
+Figure~\ref{fig:generator} shows the hourly dispatch of all four generation
+units.
+The baseload unit at Node~Res runs at or near its 5\,MW capacity throughout
+the 24-hour horizon, as its 40\,\$/MWh marginal cost is always the cheapest
+available resource.
+Solar generation at Node~Res (4\,MW peak, 0\,\$/MWh) suppresses LMP$_{\mathrm{Res}}$ during
+the solar window (10:00--17:00) but cannot reach Node~Com through the
+congested Line~Res--Com.
+Consequently, the peaker at Node~Com (130\,\$/MWh) is dispatched during solar
+hours to meet local demand---the opposite of a solar-surplus scenario and a
+direct consequence of the transmission constraint.
+The mid-merit unit at Node~Ind (80\,\$/MWh) dispatches throughout much of the
+day to serve intermediate demand.
+This co-dispatch of cheap solar at A and the expensive peaker at B during the
+same time window is the source of the 90\,\$/MWh inter-nodal price wedge.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{1_Figures/fig06_generator.pdf}
+    \caption{Stacked generator dispatch over 24 hours.
+             Solar (0\,\$/MWh) at Node~Res reduces LMP$_{\mathrm{Res}}$ during 10:00--17:00;
+             simultaneously, the peaker at Node~Com (130\,\$/MWh) must dispatch
+             because Line~Res--Com thermal limits prevent solar from reaching Node~Com.}
+    \label{fig:generator}
+\end{figure}
+
+%-----------------------------------------------------------------------
+\subsection{EV Fleet Dispatch and State of Charge}\label{sec:res_ev}
+
+Figure~\ref{fig:ev_dispatch} presents the aggregate EV charging (negative)
+and V2G discharge (positive) power at each node, together with the
+corresponding aggregate state of charge (SoC).
+
+\textbf{Overnight charging.}
+With all LMPs at approximately 40\,\$/MWh during 00:00--09:00, the
+co-optimisation pre-charges EV batteries predominantly at Nodes~Com and~Ind,
+accumulating a total of \textbf{$\sim$6.8\,MWh} across all stations.
+Node~Res hosts fewer parked EVs during this period (OD dynamics send
+commuters to B and C overnight), so its charging contribution is smaller.
+
+\textbf{Solar-period and business-hours V2G at Node~Com.}
+During the solar window (10:00--17:00) and commercial peak, LMP$_{\mathrm{Com}}$
+rises to 130\,\$/MWh while LMP$_{\mathrm{Res}}$ falls.
+The fleet exploits this intraday price wedge: EVs at Node~Com discharge
+\textbf{3.24\,MWh} via V2G into the high-price grid---the largest
+contribution of any node.
+The net round-trip efficiency ($\eta^{ch}\cdot\eta^{dis} \approx 0.90$)
+is more than offset by the arbitrage margin between the 40\,\$/MWh overnight
+charging price and the 130\,\$/MWh V2G price, yielding approximately
+\$84 per MWh cycled after the 3\,\$/MWh degradation cost.
+Nodes~Res and~Ind also contribute V2G (1.97\,MWh and 0.94\,MWh respectively),
+yielding a total open-loop V2G of \textbf{6.15\,MWh}.
+
+\textbf{Mobility floor binding.}
+The dashed lines in Figure~\ref{fig:ev_dispatch}(c) show the time-varying
+mobility floor $x_{n,t} \cdot E^{min\_trip}$.
+At Node~Res the aggregate SoC closely tracks the floor throughout the day,
+reflecting the persistently low EV stock at this residential node under the
+OD-derived dynamics; the constraint is tight during morning departure and
+evening return hours.
+At Node~Com, the floor binds briefly during the evening return surge
+(17:00--19:00) when V2G discharge has drawn down the battery reserve.
+These binding periods activate the non-zero mobility dual variable
+$\mu_{n,t}$ entering the incentive signal.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{1_Figures/fig05_ev_dispatch.pdf}
+    \caption{(a)~Aggregate EV charging and V2G power at each node
+             (+\,V2G / $-$\,charging).
+             (b)~Aggregate state of charge (solid lines) and mobility floor
+             $x_{n,t} \cdot E^{min\_trip}$ (dashed lines).
+             Shaded windows mark periods when the mobility constraint is active.}
+    \label{fig:ev_dispatch}
+\end{figure}
+
+%-----------------------------------------------------------------------
+\subsection{Mobility--Energy Coupling Constraint}\label{sec:res_coupling}
+
+Figure~\ref{fig:coupling} provides a dedicated view of the mobility--energy
+coupling constraint at each node.
+The panels show the aggregate SoC together with the minimum feasibility floor
+and the available head-room up to the battery capacity ceiling.
+
+The coupling constraint is most persistently active at \textbf{Node~Res},
+where the large commuter-type morning departure rate ($\lambda^d \approx 11$
+vehicles/h at 08:00) requires a high aggregate SoC floor to guarantee
+trip-energy feasibility for departing vehicles.
+At \textbf{Node~Com} (commercial), the peak arrives later (09:00) and the
+constraint becomes active only briefly during the evening return surge.
+\textbf{Node~Ind} (industrial) maintains a nearly flat availability profile,
+so its SoC floor rises and falls slowly and the constraint has moderate
+tightness throughout the afternoon.
+
+The head-room between the SoC and the capacity ceiling (top of each panel)
+represents the available V2G capacity.
+The co-optimisation exploits this head-room during high-LMP hours while
+simultaneously respecting the mobility floor, demonstrating the value of
+the joint formulation.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{1_Figures/fig08_coupling_constraint.pdf}
+    \caption{Mobility--energy coupling at each node: aggregate SoC (blue),
+             mobility floor $x_{n,t}\cdot E^{min\_trip}$ (red dashed),
+             and battery capacity ceiling $x_{n,t}\cdot E^{cap}$ (grey dashed).
+             Shaded area indicates available V2G head-room.}
+    \label{fig:coupling}
+\end{figure}
+
+%-----------------------------------------------------------------------
+\subsection{Composite Incentive Signal}\label{sec:res_incentive}
+
+Figure~\ref{fig:incentive} presents the composite incentive signal
+$\pi_{n,t}$ (Eq.~\eqref{eq:incentive}) and its three constitutive terms for
+all nodes.
+The incentive is expressed in \$/vehicle, representing the marginal economic
+benefit to the fleet operator of having one additional vehicle present at
+node $n$ at time $t$.
+
+\textbf{V2G term} ($\lambda^{LMP}_{n,t} \cdot \bar{P}^{dis} \cdot \Delta t$).
+This term is positive whenever the LMP is non-zero and scales linearly with
+the nodal price.
+At Node~Com it peaks at approximately \textbf{+1.4}\,\$/vehicle during the
+solar congestion window (10:00--17:00), reflecting the high marginal revenue
+from injecting one vehicle's worth of stored energy into the 130\,\$/MWh
+grid.
+Node~Ind yields a similar range (0.9--1.4\,\$/vehicle) during mid-day hours
+when the mid-merit unit sets the local price.
+Node~Res contributes a small positive V2G term (0.4--0.9\,\$/vehicle) during
+off-peak hours when the baseload unit is the marginal resource.
+
+\textbf{Mobility scarcity term} ($-\mu_{n,t} \cdot E^{min\_trip}$).
+The dual variable $\mu_{n,t}$ is non-zero only when the mobility coupling
+constraint is binding.
+Under the OD-derived EV dynamics, the mobility floor binds only briefly at
+Node~Com during hours 15 and 19, producing a small negative contribution of
+approximately \textbf{$-$0.3}\,\$/vehicle.
+Nodes~Res and~Ind retain enough SoC head-room throughout the day that the
+mobility constraint does not activate, so $\mu_{\mathrm{Res},t} = \mu_{\mathrm{Ind},t} = 0$.
+
+\textbf{Queueing term} ($\alpha \cdot \lambda^d_{n,t} \cdot |\partial W/\partial x|$).
+The Erlang-C marginal benefit captures the waiting-time reduction achieved
+by adding one vehicle to a congested charging station.
+This term is the \emph{dominant} component in the new model.
+At Node~Res, the OD dynamics produce a sharp evening return spike
+($\lambda^d_{A,t}$ surging at 18:00), driving the station utilisation ratio
+$\rho$ close to saturation.
+In this regime the Erlang-C derivative $|\partial W/\partial x|$ grows
+rapidly, and the queueing term reaches \textbf{+124}\,\$/vehicle at
+18:00---two orders of magnitude larger than the V2G or mobility-scarcity
+terms.
+At Nodes~Com and~Ind the arrival rates are more evenly spread, so the queueing
+term remains below 2\,\$/vehicle throughout the day.
+
+\textbf{Net incentive signal.}
+The net signal $\pi_{n,t}$ ranges from \textbf{$-$0.3} (Node~Com, hours 15
+and 19) to \textbf{+124.0}\,\$/vehicle (Node~Res, 18:00).
+The dominant mechanism has shifted compared to a naive V2G-only model:
+rather than mobility-scarcity penalties suppressing the signal at departure
+times, it is the \emph{queueing congestion} at the residential return hub
+(Node~Res) that creates the largest economic value.
+This finding underscores the importance of including the queueing term in
+the incentive formulation---without it, the signal would fail to capture the
+strong spatial concentration of returning EVs at the residential node in the
+evening peak.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{1_Figures/fig07_incentive_decomp.pdf}
+    \caption{Composite incentive signal $\pi_{n,t}$ and its three components
+             at each node over the 24-hour horizon.
+             Bars show the individual terms (V2G in blue, mobility scarcity
+             in red, queueing in green); the black line is the net signal.
+             The queueing term dominates at Node~Res during the 18:00 evening
+             return spike, reaching +124\,\$/vehicle---confirming that
+             station congestion, not grid pricing, is the binding constraint
+             on fleet utility at the residential hub.}
+    \label{fig:incentive}
+\end{figure}
+
+%-----------------------------------------------------------------------
+\subsection{Transport--Power Coupled Equilibrium}\label{sec:res_equilibrium}
+
+We evaluate three nested scenarios to isolate the contribution of each
+model layer: (0)~\emph{No-V2G baseline} (conventional generation only,
+no EV--grid interaction); (1)~\emph{open-loop V2G} (V2G enabled, fixed
+base OD); and (2)~\emph{equilibrium V2G} (V2G enabled, coupled
+transport--power feedback via MSA with logit sensitivity
+$\gamma = 0.50$\,[\$/vehicle]$^{-1}$ and tolerance $\varepsilon = 5\times10^{-4}$).
+Table~\ref{tab:equilibrium_comparison} summarises the three-scenario
+comparison.
+
+\textbf{Dispatch cost and V2G benefit.}
+Enabling V2G reduces the daily generation cost from
+\textbf{\$7,690.4} (no-V2G) to \textbf{\$7,368.7} (open-loop),
+a saving of \textbf{\$321.7\,/\,day (4.2\%)}.
+The EV fleet discharges \textbf{6.15\,MWh} via V2G during this
+scenario, exploiting the intraday LMP spread: cheap overnight charging
+(LMP~$\approx$~40\,\$/MWh at Node~Res) followed by V2G injection during
+commercial peak hours (LMP~$=$~130\,\$/MWh at Node~Com).
+Node~Com contributes the largest share of V2G (3.24\,MWh) because the
+peaky commercial demand profile---low overnight base (0.8\,MW) rising
+to 5.5\,MW midday---creates a 90\,\$/MWh intraday price wedge that
+outweighs the round-trip efficiency loss.
+
+\textbf{Convergence.}
+Figure~\ref{fig:msa_convergence} shows the per-iteration MSA diagnostics.
+Defining the relative OD change as
+$\delta^{(k)} = \|\mathbf{Q}^{(k+1)}-\mathbf{Q}^{(k)}\|_F /
+\|\mathbf{Q}^{(0)}\|_F$,
+this quantity falls below $\varepsilon = 5\times10^{-4}$ after
+\textbf{11 iterations}, with the LP objective oscillating in the
+narrow band [\$7,362, \$7,373] before settling at \$7,368.5.
+The \$0.2 dispatch-cost reduction from open-loop to equilibrium is
+marginal, confirming that the power dispatch is robust to the OD
+perturbations induced by $\gamma=0.50$.
+
+\textbf{OD redistribution and mobility cost.}
+The more significant equilibrium effect appears in the \emph{mobility}
+domain.
+Figure~\ref{fig:od_shift} visualises the base OD matrices and their
+equilibrium deviations at three representative hours.
+The largest shifts occur at 17:00 (PM peak): the Ind$\to$Res corridor
+loses 0.41\,veh/h ($-$25\% of the base flow), which is redirected to
+Ind$\to$Com, because the equilibrium incentive at Node~Com
+($\bar{\pi}_{\mathrm{Com}}^*=+0.47$\,\$/vehicle) exceeds that at Node~Res
+($\bar{\pi}_{\mathrm{Res}}^*=+0.20$\,\$/vehicle) net of travel cost.
+At 07:00 (AM peak) the equilibrium redirects 0.16\,veh/h from Res$\to$Ind
+to Res$\to$Com, shifting factory-bound commuters towards the commercially
+advantageous node.
+
+These EV redistributions increase the daily-average stock at Node~Com
+from 112 to 119 vehicles (+6\%) while reducing Node~Res from 97 to 91
+($-$6\%).
+The greater concentration of EVs at the well-plugged commercial station
+(12 plugs, $\mu = 0.75$\,veh/h) reduces aggregate M/M/c waiting times:
+the total mobility waiting cost falls from \$71.8 (open-loop) to
+\textbf{\$50.1 at equilibrium---a 30\% reduction}.
+
+\textbf{Equilibrium incentive signal.}
+The node-average incentive signals (Table~\ref{tab:equilibrium_comparison})
+shift modestly between open-loop and equilibrium:
+$\bar{\pi}_{\mathrm{Res}}$ rises from +0.18 to +0.20, $\bar{\pi}_{\mathrm{Com}}$ from +0.45 to
++0.47, and $\bar{\pi}_{\mathrm{Ind}}$ from +0.10 to +0.26\,\$/vehicle.
+The relative ordering $\pi_{\mathrm{Com}} > \pi_{\mathrm{Res}} > \pi_{\mathrm{Ind}}$ is preserved, and the
+differentials are small---consistent with the Wardrop condition~\citep{wardrop1952some}
+that no individual driver can improve their utility by unilaterally switching
+destination.
+
+\begin{table}[htbp]
+\centering
+\caption{Three-scenario comparison ($\gamma=0.50$, MSA converged at $k=11$).}
+\label{tab:equilibrium_comparison}
+\begin{tabular}{lcccc}
+\toprule
+Metric & No-V2G & Open-loop & Equilibrium & Unit \\
+\midrule
+Dispatch cost               & 7690.4 & 7368.7  & 7368.5  & \$ \\
+\quad vs.\ No-V2G           & ---    & $-321.7$ ($-4.2$\%) & $-321.9$ ($-4.2$\%) & \$ \\
+\quad vs.\ open-loop        & ---    & ---      & $-0.2$  & \$ \\
+Total V2G energy            & ---    & 6.15     & 6.19    & MWh \\
+Mobility waiting cost       & 71.8   & 71.8     & 50.1    & \$ \\
+\quad vs.\ open-loop        & ---    & ---      & $-21.8$ ($-30$\%) & \$ \\
+LMP range                   & ---    & [17, 130] & [17, 130] & \$/MWh \\
+Daily-avg.\ EV stock A/B/C  & 97/112/90 & 97/112/90 & 91/119/89 & veh \\
+Mean $\bar{\pi}_{A}$        & ---    & $+0.18$ & $+0.20$  & \$/vehicle \\
+Mean $\bar{\pi}_{B}$        & ---    & $+0.45$ & $+0.47$  & \$/vehicle \\
+Mean $\bar{\pi}_{C}$        & ---    & $+0.10$ & $+0.26$  & \$/vehicle \\
+MSA iterations              & 1      & 1        & 11      & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{1_Figures/fig09_msa_convergence.pdf}
+    \caption{MSA convergence diagnostics over 11 iterations.
+             (a)~Relative OD change $\delta^{(k)}$ (log scale);
+             dashed line marks the threshold $\varepsilon = 5\times10^{-4}$.
+             (b)~LP dispatch cost per iteration; the \$0.2 drop from open-loop
+             to equilibrium confirms that power dispatch is robust to OD
+             perturbations at this sensitivity level.
+             (c)~Mean incentive signal $\bar{\pi}_n$ per node converging
+             to the Wardrop equilibrium.}
+    \label{fig:msa_convergence}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{1_Figures/fig10_od_shift.pdf}
+    \caption{(a)~Exogenous base OD matrices $\mathbf{Q}^{0}$ at three
+             representative hours (Blues colormap, values in veh/h).
+             (b)~Equilibrium OD deviation $\Delta\mathbf{Q}
+             = \mathbf{Q}^{*}-\mathbf{Q}^{0}$ (RdBu colormap; red\,=\,increase,
+             blue\,=\,decrease).
+             The largest equilibrium shift occurs at 17:00: Ind$\to$Res loses
+             0.41\,veh/h while Ind$\to$Com gains 0.41\,veh/h, as industrial-node
+             EVs are attracted to the higher-incentive commercial station.
+             (c)~24-hour EV stock profile at each node for base OD (dashed)
+             and equilibrium OD (solid); the equilibrium shifts $\sim$6 vehicles
+             from Node~Res to Node~Com relative to the base.}
+    \label{fig:od_shift}
+\end{figure}
+
+%-----------------------------------------------------------------------
+\subsection{Component Ablation Analysis}\label{sec:res_ablation}
+
+To isolate the contribution of each model component, we evaluate five
+scenarios that progressively remove or modify key features
+(Table~\ref{tab:ablation}).
+All scenarios use the same 24-hour Sendai-calibrated data; scenarios
+S2--S4 use the MSA equilibrium with $\gamma = 0.50$.
+
+\textbf{Scenario S3 (no-queueing equilibrium, $\alpha = 0$):}
+Setting the mobility cost weight to zero removes the queueing congestion
+term from the incentive signal~$\pi_{n,t}$, leaving only the V2G grid-value
+and mobility-scarcity terms.
+Without the queue signal, drivers' destination choice responds only to
+LMP differences, which are small (0.4--1.4\,\$/vehicle at the individual
+vehicle level).
+The MSA converges in only \textbf{4 iterations} (versus 11 for S2),
+consistent with the much weaker incentive gradient.
+The dispatch cost is identical to S2 at \$7{,}368\,---confirming that
+the queueing term does not enter the LP objective.
+However, the mobility waiting cost rises from \$50.1 (S2) to
+\textbf{\$69.2\,(+38\%)}:
+without the queue signal, EVs no longer redistribute to relieve congestion
+at the near-saturated residential station (Node~Res, 18:00),
+and the welfare gain from the transport-power feedback is substantially
+reduced.
+
+\textbf{Scenario S4 (uncongested network, Line~Res--Com $\to$ 10\,MW):}
+Removing the A--B thermal bottleneck allows cheap solar and baseload power
+from Node~Res to flow freely to Node~Com.
+The peaker at Node~Com (130\,\$/MWh) no longer dispatches, and the dispatch
+cost falls from \$7{,}369 (S1) to \textbf{\$5{,}591\,($-$24\%)}.
+The LMP spread collapses from 112\,\$/MWh to 40\,\$/MWh;
+V2G energy rises slightly to 7.55\,MWh because the expanded cheap supply
+window at Node~Res enables longer charging periods to accumulate energy for
+modest off-peak arbitrage, but the economic rent per MWh is much lower.
+The mobility cost (\$50.9) matches S2 because the queueing signal is
+unchanged---EVs still redistribute based on station congestion even without
+a price gradient.
+This scenario isolates the network congestion component: the A--B
+bottleneck is responsible for \textbf{\$1{,}778/day} (24\%) of the
+total system cost in the base configuration.
+
+\textbf{CO$_2$ emissions across scenarios.}
+Table~\ref{tab:ablation} and Figure~\ref{fig:ablation}(d) report daily
+direct CO$_2$ emissions computed from generator dispatch using
+technology-specific emission factors: baseload (Node~Res, 0.43\,tCO$_2$/MWh,
+Tohoku grid average~\citep{moe2024Emission}), gas OCGT peaker
+(Node~Com, 0.65\,tCO$_2$/MWh), gas CHP mid-merit (Node~Ind,
+0.45\,tCO$_2$/MWh), and solar (0\,tCO$_2$/MWh).
+
+Enabling V2G reduces daily emissions from 58.8\,tCO$_2$ (S0) to
+\textbf{57.9\,tCO$_2$ (S1), a saving of 0.88\,tCO$_2$/day ($-$1.5\%),
+equivalent to 323\,tCO$_2$/year} for this 3-node microgrid.
+The modest percentage reflects the fact that the baseload unit (40\,\$/MWh,
+0.43\,tCO$_2$/MWh) already dominates generation throughout the day; V2G
+reduces but does not eliminate the gas peaker.
+Removing network congestion (S4) yields a further reduction to
+\textbf{55.6\,tCO$_2$/day ($-$3.9\% vs S1)}, as the expensive high-emission
+peaker at Node~Com is displaced almost entirely by cheap baseload imports.
+The combined S0$\to$S4 saving of \textbf{3.1\,tCO$_2$/day (5.3\%)} confirms
+that transmission infrastructure and V2G together deliver complementary
+decarbonisation benefits.
+Scenarios S1--S3 are essentially identical in emissions ($<$0.02\,tCO$_2$
+difference), confirming that the OD equilibrium does not materially alter
+the power-dispatch emissions, only the mobility welfare.
+
+\begin{table}[htbp]
+\centering
+\caption{Component ablation: five scenarios in order of increasing model
+         completeness.
+         Mobility cost (\textit{Mob.}) always uses $\alpha = 10$\,\$/h
+         for comparability.
+         CO$_2$ uses emission factors: 0.43 (baseload), 0.65 (peaker),
+         0.45 (mid-merit), 0 (solar) tCO$_2$/MWh.}
+\label{tab:ablation}
+\begin{tabular}{llccccrrc}
+\toprule
+ID & Description & V2G & Queue & Equil. &
+   Cost (\$) & Mob.\ (\$) & CO$_2$ (tCO$_2$/d) \\
+\midrule
+S0 & No-V2G baseline      & \texttimes & ---        & \texttimes & 7{,}690 & 71.8 & 58.8 \\
+S1 & Open-loop V2G        & \checkmark & \checkmark & \texttimes & 7{,}369 & 71.8 & 57.9 \\
+S2 & Equilibrium V2G      & \checkmark & \checkmark & \checkmark & 7{,}369 & 50.1 & 57.9 \\
+S3 & No-queue equilibrium & \checkmark & \texttimes  & \checkmark & 7{,}368 & 69.2 & 57.9 \\
+S4 & Uncongested equil.   & \checkmark & \checkmark & \checkmark & 5{,}591 & 50.9 & 55.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{1_Figures/fig11_ablation.pdf}
+    \caption{Component ablation comparison (S0--S4):
+             (a)~dispatch cost, (b)~total V2G energy,
+             (c)~mobility waiting cost ($\alpha = 10$\,\$/h), and
+             (d)~direct CO$_2$ emissions.
+             S3 (no-queueing) leaves dispatch cost and emissions unchanged
+             but raises mobility cost by 38\,\% relative to S2.
+             S4 (uncongested) reduces dispatch cost by 24\,\% and
+             emissions by 3.9\,\%, confirming that the A--B transmission
+             bottleneck is the primary driver of both economic cost and
+             CO$_2$ intensity in this case study.}
+    \label{fig:ablation}
+\end{figure}
+
+%-----------------------------------------------------------------------
+\subsection{Quantitative Summary}\label{sec:res_summary}
+
+Table~\ref{tab:results_summary} consolidates the key performance indicators
+from the 24-hour simulation.
+The three-scenario analysis demonstrates that V2G reduces the daily
+generation cost by \textbf{\$321.7 (4.2\%)} relative to the no-V2G
+baseline, while the transport--power equilibrium further reduces the
+mobility waiting cost by \textbf{30\%} ($-$\$21.8) relative to the
+open-loop V2G case.
+Together, these results confirm the complementary value streams
+captured by the joint optimisation: power-system savings from temporal
+V2G arbitrage, and mobility savings from spatially optimal EV
+redistribution driven by the composite incentive signal.
+
+\begin{table}[htbp]
+\centering
+\caption{Key performance indicators from the 24-hour co-optimisation
+         (equilibrium scenario unless noted).}
+\label{tab:results_summary}
+\begin{tabular}{lcc}
+\toprule
+Metric & Value & Unit \\
+\midrule
+\multicolumn{3}{l}{\textit{Power system}} \\
+LMP range (all nodes)                & $[17,\ 130]$        & \$/MWh \\
+Max.\ inter-nodal LMP spread         & 90                  & \$/MWh \\
+No-V2G dispatch cost                 & 7690.4              & \$ \\
+Open-loop V2G dispatch cost          & 7368.7              & \$ \\
+V2G dispatch saving (vs.\ no-V2G)   & 321.7 (4.2\%)       & \$ \\
+Total V2G discharge (open-loop)      & 6.15                & MWh \\
+\midrule
+\multicolumn{3}{l}{\textit{Transport--power equilibrium}} \\
+Equilibrium dispatch cost            & 7368.5              & \$ \\
+MSA iterations to convergence        & 11                  & -- \\
+Equilibrium V2G discharge            & 6.19                & MWh \\
+Mobility waiting cost (open-loop)    & 71.8                & \$ \\
+Mobility waiting cost (equilibrium)  & 50.1                & \$ \\
+Mobility saving (equilibrium)        & 21.8 (30\%)         & \$ \\
+\midrule
+\multicolumn{3}{l}{\textit{Computational}} \\
+LP solve time (per iteration)        & $<$0.1              & s \\
+LP size (rows $\times$ variables)    & $1176 \times 432$   & -- \\
+\bottomrule
+\end{tabular}
+\end{table}

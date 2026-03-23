@@ -1,0 +1,143 @@
+\documentclass[border=12pt,tikz]{standalone}
+\usepackage{xcolor}
+\usepackage{amssymb}
+\renewcommand\familydefault{\sfdefault}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,calc}
+
+%% ── Colour palette ──────────────────────────────────────────────────
+\definecolor{cBlueBd}  {RGB}{92,107,192}
+\definecolor{cBlueFill}{RGB}{232,234,246}
+\definecolor{cOrangeBd}  {RGB}{230,81,0}
+\definecolor{cOrangeFill}{RGB}{255,243,224}
+\definecolor{cGreenBd}  {RGB}{27,94,32}
+\definecolor{cGreenFill}{RGB}{232,245,233}
+\definecolor{cPinkBd}  {RGB}{173,20,87}
+\definecolor{cPinkFill}{RGB}{252,228,236}
+\definecolor{cPurpleBd}  {RGB}{74,20,140}
+\definecolor{cPurpleFill}{RGB}{237,231,246}
+
+\begin{document}
+\begin{tikzpicture}[
+  node distance = 8mm,
+  box/.style = {
+    draw, rounded corners=8pt,
+    minimum width=13cm, text width=12.4cm,
+    inner sep=11pt, align=center
+  },
+  arr/.style  = {-{Latex[length=5.5pt,width=4pt]}, semithick, color=gray!55},
+  loop/.style = {-{Latex[length=5.5pt,width=4pt]}, thick, dashed, color=cPinkBd}
+]
+
+%% ── TITLE ───────────────────────────────────────────────────────────
+\node[text width=13cm, align=center, font=\sffamily] (TITLE) {
+  {\Large\bfseries\color{cBlueBd}
+    EV Fleet $\times$ Urban Power Grid --- Co-Optimisation}\\[4pt]
+  {\small\color{gray!60}\itshape
+    A self-correcting feedback loop balancing travel convenience and energy cost}
+};
+
+%% ── INPUT ───────────────────────────────────────────────────────────
+\node[box, fill=cBlueFill, draw=cBlueBd, line width=1.8pt,
+      below=10mm of TITLE] (IN) {
+  {\large\bfseries\color{cBlueBd} City Travel Data}\\[5pt]
+  {\small\color{black!62}
+    EV trip patterns from GPS surveys --- used as the starting travel guess}
+};
+
+%% ── STEP 1 ──────────────────────────────────────────────────────────
+\node[box, fill=cOrangeFill, draw=cOrangeBd, line width=1.8pt,
+      below=of IN] (S1) {
+  {\large\bfseries\color{cOrangeBd} Track EV Arrivals at Each Charging Hub}\\[5pt]
+  {\small\color{black!62}
+    Queue model --- estimates wait times and available slots at every hub}
+};
+
+%% ── STEP 2 ──────────────────────────────────────────────────────────
+\node[box, fill=cGreenFill, draw=cGreenBd, line width=1.8pt,
+      below=of S1] (S2) {
+  {\large\bfseries\color{cGreenBd}
+    Optimise Grid \& Broadcast Charging Prices}\\[5pt]
+  {\small\color{black!62}
+    Generators, solar \& EV batteries dispatched at minimum cost
+    (EVs provide V2G during peaks)}\\[3pt]
+  {\small\color{black!62}
+    Hub prices reflect real-time load:\enspace
+    cheap $=$ solar surplus\enspace$\cdot$\enspace expensive $=$ grid congestion}
+};
+
+%% ── STEP 3 ──────────────────────────────────────────────────────────
+\node[box, fill=cOrangeFill, draw=cOrangeBd, line width=1.8pt,
+      below=of S2] (S3) {
+  {\large\bfseries\color{cOrangeBd} EV Users Re-route to Better Hubs}\\[5pt]
+  {\small\color{black!62}
+    Shift toward hubs with lower prices and shorter queues}
+};
+
+%% ── CONVERGENCE DIAMOND ─────────────────────────────────────────────
+\node[
+  diamond, aspect=4,
+  draw=cPinkBd, fill=cPinkFill, line width=1.8pt,
+  minimum width=12cm,
+  align=center, font=\sffamily,
+  below=10mm of S3
+] (CV) {
+  {\large\bfseries\color{cPinkBd} Travel pattern stable?}\\[2pt]
+  {\small\color{black!62} $\approx\!10$ rounds to converge}
+};
+
+%% ── OUTPUT ──────────────────────────────────────────────────────────
+\node[
+  box, fill=cPurpleFill, draw=cPurpleBd, line width=1.8pt,
+  minimum width=11cm, text width=10.4cm,
+  below=10mm of CV
+] (OUT) {
+  {\large\bfseries\color{cPurpleBd} $\checkmark$\quad Equilibrium Reached}\\[5pt]
+  {\small\color{black!62} No driver gains by switching destination}\\[3pt]
+  {\small\color{black!62}
+    Min.\ grid cost\enspace$\cdot$\enspace
+    Max.\ V2G energy\enspace$\cdot$\enspace
+    Min.\ travel cost}
+};
+
+%% ── ARROWS ──────────────────────────────────────────────────────────
+\foreach \a/\b in {IN/S1, S1/S2, S2/S3, S3/CV}
+  \draw[arr] (\a.south) -- (\b.north);
+
+\draw[arr] (CV.south) --
+  node[right, font=\sffamily\small\itshape, color=gray!70, xshift=4pt]{Yes}
+  (OUT.north);
+
+%% ── FEEDBACK LOOP ───────────────────────────────────────────────────
+\draw[loop]
+  (CV.west) -- ++(-3.0,0) coordinate (L)
+  |- (S1.west);
+
+\node[font=\sffamily\small\itshape, color=cPinkBd, anchor=east]
+  at ($(CV.west)+(-0.1,0.4)$) {No};
+
+\path (L) -- (L |- S1.west)
+  node[midway, font=\sffamily\scriptsize, color=cPinkBd!80,
+       rotate=90, anchor=south, yshift=4pt] {iterate\quad$k \leftarrow k+1$};
+
+%% ── LEGEND ──────────────────────────────────────────────────────────
+\node[below=14mm of OUT, font=\sffamily\small, color=gray!70] {%
+  \raisebox{1.5pt}{%
+    \tikz[baseline=0pt]\draw[fill=cOrangeFill,draw=cOrangeBd,
+      rounded corners=2pt,line width=1pt](0,0)rectangle(10pt,7pt);}%
+  \;Transport layer\qquad
+  \raisebox{1.5pt}{%
+    \tikz[baseline=0pt]\draw[fill=cGreenFill,draw=cGreenBd,
+      rounded corners=2pt,line width=1pt](0,0)rectangle(10pt,7pt);}%
+  \;Power layer\qquad
+  \raisebox{1.5pt}{%
+    \tikz[baseline=0pt]\draw[fill=cPinkFill,draw=cPinkBd,
+      rounded corners=2pt,line width=1pt](0,0)rectangle(10pt,7pt);}%
+  \;Convergence\qquad
+  \raisebox{1.5pt}{%
+    \tikz[baseline=0pt]\draw[fill=cPurpleFill,draw=cPurpleBd,
+      rounded corners=2pt,line width=1pt](0,0)rectangle(10pt,7pt);}%
+  \;Equilibrium%
+};
+
+\end{tikzpicture}
+\end{document}

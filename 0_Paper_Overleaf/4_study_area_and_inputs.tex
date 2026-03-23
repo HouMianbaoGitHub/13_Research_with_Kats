@@ -1,0 +1,324 @@
+\section{Case Study: 3-Node Urban Microgrid}\label{sec:study_area}
+
+To validate the proposed framework, we construct a synthetic but representative
+three-node urban microgrid (Figure~\ref{fig:topology}), calibrated to a
+representative urban neighbourhood in Sendai, Japan (latitude 35.7$^{\circ}$N).
+Node~Res represents a \emph{residential} precinct of approximately 500 detached
+and semi-detached households, exhibiting morning-and-evening demand peaks driven
+by HVAC, cooking, and overlapping EV charging.
+Node~Com represents a \emph{commercial} district hosting a mid-size shopping
+centre and office complex (gross floor area $\sim$12{,}000\,m$^{2}$), with a
+sharp midday load peak from central air conditioning.
+Node~Ind represents a \emph{light-industrial} zone---small manufacturing SMEs and
+a logistics depot---characterised by a near-flat load profile reflecting
+three-shift operation.
+A triangular 11\,kV ring topology connects the three nodes, consistent with
+Japanese urban distribution planning practice~\citep{hu2024Electric}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{1_Figures/fig01_topology.pdf}
+    \caption{Three-node 11\,kV distribution ring used in the case study.
+             Each node hosts a conventional generator, a non-EV load,
+             and a shared EV charging station.
+             Solar PV (0\,\$/MWh) is co-located at Node~Res.}
+    \label{fig:topology}
+\end{figure}
+
+\subsection{Power Network Parameters}
+
+Each component is calibrated to a real-world analogue in Japanese urban
+distribution infrastructure.
+
+\textbf{Node~Res---bulk grid import (5\,MW, 40\,\$/MWh).}
+Node~Res connects to the 66\,kV transmission grid through an 11\,kV
+distribution substation with a contracted import capacity of 5\,MW, a
+standard rating for urban substations serving 400--600 households in Japan.
+The marginal cost of 40\,\$/MWh (approximately 15\,JPY/kWh) corresponds to
+the average JEPX baseload spot price observed during off-peak periods in
+Japan's wholesale electricity market.
+
+\textbf{Node~Res---community solar PV (4\,MW, 0\,\$/MWh).}
+A 4\,MWp community solar array is co-located at Node~Res, comprising rooftop
+and parking-lot installations across the 500-household precinct.
+At 8\,kWp per household, this is consistent with Japan's 2030 residential
+solar target of approximately 30\,\% household penetration at average system
+sizes of 4--10\,kWp~\citep{iea2024GlobalEV}.
+The zero marginal cost reflects FIT dispatch priority and the zero variable
+operating cost of photovoltaic generation.
+
+\textbf{Node~Com---gas peaking generator (4\,MW, 130\,\$/MWh).}
+The commercial district's midday HVAC peak demand reaches approximately
+5.5\,MW (see Section~\ref{sec:demand}), of which at most 2\,MW can be
+imported via the constrained feeders from Nodes~Res and~Ind.
+The shortfall is covered by a 4\,MW on-site gas-fired peaking generator,
+representative of an emergency or backup gas turbine at a large commercial
+complex.
+The marginal cost of 130\,\$/MWh (approximately 50\,JPY/kWh) reflects the
+all-in fuel cost of a lightly loaded gas turbine in the Japanese market.
+
+\textbf{Node~Ind---industrial CHP (3\,MW, 80\,\$/MWh).}
+A gas-fired combined heat-and-power plant serves the industrial zone,
+providing both process heat and electricity.
+The 3\,MW electrical output and 80\,\$/MWh marginal cost (approximately
+30\,JPY/kWh after heat-credit allocation) reflect mid-merit CHP economics
+typical of Japanese industrial co-generation.
+
+\textbf{Transmission lines.}
+Line~Res--Com (1.5\,MW thermal limit) models a single-circuit 11\,kV XLPE
+underground cable rated $\sim$3\,MVA, derated by 50\,\% to satisfy the
+N-1 security criterion (contingency on the parallel overhead segment).
+Lines~Com--Ind and Res--Ind (1.6\,MW each) represent higher-capacity feeders on
+shorter routes with lower impedance.
+The tight A--B bottleneck is the key congestion driver: it prevents cheap
+baseload power at Node~Res from fully serving the commercial load at Node~Com,
+inducing the inter-nodal LMP spread that makes temporal V2G arbitrage
+economically viable.
+Table~\ref{tab:network_params} summarises all network parameters.
+
+\begin{table}[htbp]
+\centering
+\caption{Power network parameters.}
+\label{tab:network_params}
+\begin{tabular}{llcc}
+\toprule
+Component & Parameter & Value & Unit \\
+\midrule
+Generator A (baseload) & Capacity / marginal cost & 5.0 / 40 & MW / \$/MWh \\
+Solar A (PV)           & Capacity / marginal cost & 4.0 / 0  & MW / \$/MWh \\
+Generator B (peaker)   & Capacity / marginal cost & 4.0 / 130 & MW / \$/MWh \\
+Generator C (mid-merit)& Capacity / marginal cost & 3.0 / 80  & MW / \$/MWh \\
+\midrule
+Line A--B & Reactance / thermal limit & 0.10 / 1.5 & pu / MW \\
+Line B--C & Reactance / thermal limit & 0.12 / 2.0 & pu / MW \\
+Line A--C & Reactance / thermal limit & 0.15 / 2.0 & pu / MW \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Electricity Demand Profiles}\label{sec:demand}
+
+Non-EV electricity demand profiles are constructed as parametric curves
+capturing the characteristic temporal shape of each node type
+(Figure~\ref{fig:inputs}a), with peak magnitudes grounded in Japanese
+building energy statistics.
+
+\textbf{Node~Res (residential, 500 households):}
+The bimodal profile peaks at approximately 2.0\,MW during the morning
+breakfast-and-commute window (07:00--09:00) and again during the evening
+cooking-and-heating window (18:00--21:00).
+This corresponds to a simultaneous-demand coincidence factor of roughly
+40\,\% on a 10\,kW per-household installed load, consistent with Japanese
+residential load survey data for winter weekdays.
+The overnight base load of approximately 0.5\,MW reflects standby appliances
+and continuous HVAC in cold-season operation.
+
+\textbf{Node~Com (commercial, $\sim$12{,}000\,m$^{2}$ floor area):}
+The midday peak of approximately 5.5\,MW corresponds to an average load
+intensity of 460\,W/m$^{2}$, within the 300--600\,W/m$^{2}$ range
+documented for Japanese retail and office buildings under summer air
+conditioning loads.
+The overnight base of $\sim$0.8\,MW accounts for continuous lighting,
+IT server rooms, and refrigerated display units.
+
+\textbf{Node~Ind (industrial, three-shift operation):}
+The near-constant load of 1.5\,MW throughout the 24-hour period reflects
+a small manufacturing complex of $\sim$3{,}000\,m$^{2}$ floor area
+operating at an average process-load density of 500\,W/m$^{2}$.
+Three-shift scheduling eliminates the demand spikes seen at residential
+and commercial nodes.
+
+\subsection{Solar PV Profile}
+
+The solar capacity factor follows a Gaussian bell curve centred at noon
+(Figure~\ref{fig:inputs}b), reaching unity at 12:00 and falling to zero
+by 06:00 and 19:00.
+This profile approximates the clear-sky irradiance envelope for Sendai
+(35.7$^{\circ}$N, 140.9$^{\circ}$E), where the annual average specific yield
+is approximately 1{,}200\,kWh/kWp and daily peak sun hours are
+4.5--5.5\,h during spring and autumn.
+At full output, the 4\,MW array generates approximately 8\,kWh per
+household per day---sufficient to offset a significant fraction of daily
+residential electricity consumption---while simultaneously suppressing the
+LMP at Node~Res toward zero during midday hours.
+This intraday LMP gradient is a necessary condition for temporal V2G
+arbitrage to be economically meaningful: cheap solar power incentivises
+EVs to charge during daylight hours, while high marginal-cost generation
+sets the LMP in the evening, creating profitable V2G discharge windows.
+
+\subsection{EV Fleet and Mobility Demand}
+
+The shared EV fleet comprises $N^{total} = 300$ vehicles distributed across
+three CHAdeMO V2G charging stations.
+Fleet composition is grounded in the land-use context of each node:
+\begin{itemize}
+  \item \textbf{Node~Res (residential, 210 EVs):}
+        500 households $\times$ 1.2 cars per household $\times$ 35\,\% EV
+        penetration rate $\approx$ 210 EVs.
+        The 35\,\% penetration is consistent with Japan's 2030 policy target of
+        30--40\,\% new EV sales share and the associated stock accumulation in
+        urban residential precincts~\citep{iea2024GlobalEV}.
+  \item \textbf{Node~Com (commercial, 40 EVs):}
+        The commercial district hosts approximately 20 company-fleet EVs
+        (office and retail logistics) and 20 customer or visitor EVs present
+        at any one time, totalling $\approx$40 vehicles.
+  \item \textbf{Node~Ind (industrial, 50 EVs):}
+        The light-industrial zone operates a 20-vehicle electric delivery fleet
+        and accommodates $\approx$30 worker-owned EVs across three shifts,
+        totalling $\approx$50 vehicles.
+\end{itemize}
+Each station provides $c_n$ bidirectional CHAdeMO charging plugs
+(Table~\ref{tab:ev_params}).
+Plug counts are sized to keep the M/M/c utilisation ratio
+$\rho = \lambda^d_{n,t} / (c_n \mu)$ below 0.80 during peak arrival periods:
+Node~Res receives the largest evening return wave---approximately 7\,veh/h
+from the OD matrix (see Section~\ref{sec:od_matrix})---and is assigned
+$c_A = 12$ plugs, yielding a peak utilisation of
+$\rho_A^{\max} \approx 7.0 / (12 \times 0.75) = 0.78$;
+Node~Com has a morning commuter peak of approximately 5\,veh/h, so
+$c_B = 9$ plugs suffice ($\rho_B^{\max} \approx 0.78$);
+Node~Ind has the lightest inflow at $\sim$3\,veh/h from the industrial
+shift pattern, requiring only $c_C = 6$ plugs ($\rho_C^{\max} \approx 0.73$).
+Transient near-saturation ($\rho \to 1$) occurs at Node~Res during the
+18:00--20:00 return surge, generating the large queueing incentive signal
+reported in Section~\ref{sec:disc_components}.
+
+EV stock $x_{n,t}$ and demand arrival rates $\lambda^d_{n,t}$ are derived
+directly from the exogenous OD matrices described in
+Section~\ref{sec:od_matrix} (see \texttt{od\_to\_ev\_dynamics()}), ensuring
+physical consistency between mobility flows and grid-side dynamics
+(Figure~\ref{fig:ev_avail}).
+The remaining EV physical parameters reflect the Nissan LEAF 40G---the most
+widely deployed V2G-capable vehicle in Japan---and Japanese market conditions:
+\begin{itemize}
+  \item \textbf{Battery capacity (40\,kWh) and charge rate (6\,kW):}
+        Nominal specifications of the LEAF 40G with CHAdeMO bidirectional
+        charging; the 6\,kW AC/DC on-board converter is the standard
+        residential and commercial rate in Japan.
+  \item \textbf{Minimum trip energy reserve $E^{min\_trip} = 8$\,kWh:}
+        Sufficient energy for a 40\,km urban round trip at 200\,Wh/km, a
+        conservative estimate for highway-adjacent urban driving in Sendai.
+  \item \textbf{Service rate $\mu = 0.75$\,vehicle/h:}
+        Corresponds to the minimum charge time of 1.33\,h required to
+        replenish the 8\,kWh trip reserve at 6\,kW ($8 / 6 \approx 1.33$\,h).
+  \item \textbf{Mobility cost weight $\alpha = 10$\,\$/h:}
+        Reflects the upper bound of urban value-of-time estimates for Japanese
+        commuters (approximately 1{,}000\,JPY/h), as used in Japanese
+        transport planning studies.
+  \item \textbf{Battery degradation cost $\kappa = 3$\,\$/MWh:}
+        Consistent with cycle-life cost estimates for NMC lithium-ion cells
+        at the 2024 replacement cost of approximately 15{,}000\,JPY/kWh and
+        a per-cycle capacity loss of $\sim$0.002\,\%~\citep{tian2024Integrated}.
+\end{itemize}
+Table~\ref{tab:ev_params} lists all EV and model parameters.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{1_Figures/fig02_inputs.pdf}
+    \caption{Synthetic input profiles for the 24-hour case study:
+             (a)~non-EV electricity demand at each node,
+             (b)~solar PV capacity factor at Node~Res, and
+             (c)~EV demand arrival rates $\lambda^d_{n,t}$.}
+    \label{fig:inputs}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{1_Figures/fig03_ev_availability.pdf}
+    \caption{(a)~EV availability profile $x_{n,t}$ and
+             (b)~M/M/c queue utilisation $\rho_{n,t}$.
+             The dashed red line marks the stability boundary $\rho = 1$.}
+    \label{fig:ev_avail}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{EV fleet and model parameters. Charging and discharging efficiencies
+         are consistent with bidirectional CHAdeMO on-board converters
+         reviewed in~\citet{yilmaz2013Review}.}
+\label{tab:ev_params}
+\begin{tabular}{lcc}
+\toprule
+Parameter & Value & Unit \\
+\midrule
+Fleet size $N^{total}$             & 300         & vehicles \\
+Battery capacity $E^{cap}$         & 40          & kWh/vehicle \\
+Min.\ trip energy $E^{min\_trip}$  & 8           & kWh/vehicle \\
+Max.\ charge rate $\bar{P}^{ch}$   & 6           & kW/vehicle \\
+Max.\ V2G rate $\bar{P}^{dis}$     & 6           & kW/vehicle \\
+Charging efficiency $\eta^{ch}$    & 0.95        & -- \\
+Discharging efficiency $\eta^{dis}$& 0.95        & -- \\
+No.\ of charging plugs $c_n$       & 12 / 9 / 6  & (Res / Com / Ind) \\
+Queue service rate $\mu$           & 0.75        & vehicles/h \\
+Mobility cost weight $\alpha$      & 10          & \$/h \\
+Degradation cost $\kappa$          & 3           & \$/MWh \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exogenous Origin-Destination Matrix}\label{sec:od_matrix}
+
+The base OD matrix $\mathbf{Q}^{0}(t)$ is a $3\times3$ time-varying
+table whose $(i,j)$ entry gives the inter-zonal EV trip rate
+[vehicles/h] from origin $i$ to destination $j$ at hour $t$.
+Diagonal entries are zero (intra-zonal movements do not affect the
+node EV stock).
+Each directed pair is parameterised as a sum of Gaussian pulses
+calibrated to the characteristic commuting and delivery patterns of
+the three node archetypes (Table~\ref{tab:od_base}).
+
+\begin{table}[htbp]
+\centering
+\caption{Exogenous base OD matrices $\mathbf{Q}^{0}(t)$
+         [vehicles/h] at three representative hours.
+         Rows = origin, columns = destination.
+         Diagonal entries (intra-zonal) are zero by construction.}
+\label{tab:od_base}
+\begin{tabular}{cccc@{\hspace{4em}}ccc@{\hspace{4em}}ccc}
+\toprule
+& \multicolumn{3}{c}{07:00 (AM peak)}
+& \multicolumn{3}{c}{12:00 (Midday)}
+& \multicolumn{3}{c}{17:00 (PM peak)} \\
+\cmidrule(r){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+Orig.$\!\!\downarrow$ Dest.$\!\!\rightarrow$ & A & B & C & A & B & C & A & B & C \\
+\midrule
+A & 0 & 5.29 & 3.29 & 0    & 1.50 & 0.01 & 0    & 0    & 0.01 \\[4pt]
+B & 0 & 0    & 0.20 & 0.82 & 0    & 0.92 & 5.29 & 0    & 0.05 \\[4pt]
+C & 0 & 0    & 0    & 0    & 1.50 & 0    & 1.60 & 1.00 & 0    \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The AM peak (07:00) is dominated by outward commutes from the
+residential node: A$\to$B (5.29\,veh/h, office commute) and A$\to$C
+(3.29\,veh/h, factory shift start).
+These rates imply that roughly $8.6\,\text{veh/h} \times 1\,\text{h peak}$,
+or approximately 4\,\% of the 210-vehicle residential fleet, departs in
+each hour of the peak window---consistent with a morning commuting rate of
+$\sim$50\,\% of EV owners spread over a 4-hour departure band
+(05:00--09:00).
+At midday (12:00), flows reverse partially---B$\to$A for early lunch
+returns and C$\to$B for workers visiting shops---while business
+deliveries (B$\to$C) are also active.
+The PM peak (17:00) sees the strongest return flows: B$\to$A
+(5.29\,veh/h) for office workers and C$\to$A (1.60\,veh/h) for early
+factory shift ends, with C$\to$B (1.00\,veh/h) for after-work
+shopping.
+The combined 17:00 inflow to Node~Res of $5.29 + 1.60 = 6.89$\,veh/h
+drives the near-saturation condition at the residential charging station
+($\rho_A \approx 0.77$) that produces the dominant queueing incentive
+component discussed in Section~\ref{sec:disc_components}.
+These time-varying flows are fed into \texttt{od\_to\_ev\_dynamics()}
+to derive the node-level EV stock $x_{n,t}$ and arrival rate
+$\lambda^d_{n,t}$ used in the co-optimisation.
+
+\subsection{Implementation}
+
+The co-optimisation model is implemented in Python using PyPSA~0.34.1
+\citep{brown2018pypsa} with HiGHS~1.10 as the LP solver.
+The mobility--energy coupling constraint (Eq.~\eqref{eq:mobility_coupling})
+and the time-varying SoC capacity bound are injected via PyPSA's
+\texttt{extra\_functionality} callback, which provides direct access to
+the underlying linopy~\citep{hofmann2023linopy} optimisation model.
+The resulting LP contains 1176 rows and 432 variables and solves in
+under 0.1\,s on a standard laptop.

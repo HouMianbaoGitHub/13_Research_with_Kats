@@ -1,0 +1,57 @@
+\section{Conclusions}\label{sec:conclusions}
+
+This paper proposed a coupled queueing-network framework for the joint
+optimisation of shared EV fleets and urban power-grid dispatch.
+By embedding an M/M/c mobility cost and a network-constrained DC OPF into a
+single linear programme---linked through a KKT-derived incentive signal and
+a transport--power MSA equilibrium---the framework recovers system-optimal
+solutions that sequential or decoupled models cannot attain.
+
+Applied to a 24-hour, 3-node Sendai-calibrated case study with 300 shared
+EVs, the model demonstrates complementary value streams across the two
+domains.
+On the power side, V2G reduces the daily generation cost by \$321.7 (4.2\%)
+relative to the no-V2G baseline, driven by a 90\,\$/MWh intraday LMP spread
+created by the 4\,MW residential solar plant and the 1.5\,MW Res--Com
+transmission bottleneck.
+On the mobility side, the MSA equilibrium converges in 11 iterations and
+lowers the aggregate waiting cost by 30\% (\$71.8 to \$50.1) by
+redistributing vehicles toward underutilised charging stations.
+A component ablation confirms that both effects depend on their respective
+model layers: omitting the queueing term from the incentive signal leaves
+dispatch cost unchanged but raises the mobility waiting cost by 38\%,
+while removing network congestion reduces system cost by 24\% and collapses
+the spatial V2G incentive.
+
+Decomposing the composite incentive signal reveals that the queueing
+congestion term---not LMP arbitrage---is the dominant driver of EV
+redistribution, reaching +124\,\$/vehicle at the residential node during the
+18:00 return spike, two orders of magnitude above the V2G term.
+This asymmetry has a direct policy implication: fleet operators and
+distribution system operators (DSOs) seeking to prevent charging-station
+overflow should price queue externalities explicitly rather than relying
+solely on locational marginal prices~\citep{kester2018Promoting, powell2022Charging}.
+More broadly, the counter-intuitive finding that additional solar PV
+\emph{widens} the spatial LMP gradient and increases V2G value motivates
+joint planning of EV charging infrastructure and distributed generation
+assets---a policy lever currently absent from most grid-connection
+frameworks.
+The line-capacity sensitivity further shows that easing the Res--Com
+bottleneck by 1\,MW saves \$1,480 per day in system dispatch cost, providing
+a monetised congestion-relief value that regulators could use to prioritise
+distribution network upgrades.
+
+Several extensions remain open.
+Methodologically, tracking individual SoC distributions via stochastic dynamic
+programming would quantify stranded-vehicle risk, and an AC OPF extension
+would capture reactive-power support and voltage constraints in low-voltage
+networks.
+From a market and regulatory perspective, embedding the incentive signal
+within distribution-level tariff structures---rather than assuming wholesale
+market access for individual EVs---is essential for real-world deployment, as
+is addressing the interaction between V2G contracts and capacity charges.
+Scaling the equilibrium to city-level networks with sub-hourly resolution and
+integrating solar forecast uncertainty via rolling-horizon robust optimisation
+are the natural next steps toward a real-time dispatch tool.
+The open-source PyPSA implementation provided alongside this paper facilitates
+replication and adaptation to these future directions.

@@ -1,0 +1,118 @@
+\section*{Nomenclature}
+
+{\footnotesize
+\begin{longtable}{@{}p{0.22\textwidth}p{0.76\textwidth}@{}}
+\toprule
+Symbol & Description \\
+\midrule
+\endfirsthead
+
+\multicolumn{2}{l}{\footnotesize\slshape (continued)}\\
+\toprule
+Symbol & Description \\
+\midrule
+\endhead
+
+\midrule
+\multicolumn{2}{r}{\footnotesize\slshape (continued)}\\
+\endfoot
+
+\bottomrule
+\endlastfoot
+
+% -----------------------------------------------------------
+\multicolumn{2}{l}{\textbf{Sets and Indices}} \\
+$\mathcal{N}$        & set of charging stations (network nodes) \\
+$\mathcal{T}$        & set of time periods (hours) \\
+$\mathcal{L}$        & set of distribution lines \\
+$\mathcal{G}$        & set of conventional generators \\
+$n,\, m$             & node (charging station) indices \\
+$t$                  & time period index (hour) \\
+$l = (n,m)$          & line index connecting nodes $n$ and $m$ \\
+$g$                  & generator index \\
+
+\midrule
+% -----------------------------------------------------------
+\multicolumn{2}{l}{\textbf{Power System Decision Variables}} \\
+$g_{n,t}$            & power output of generator at node $n$ at time $t$ [MW] \\
+$p^{ch}_{n,t}$       & aggregate EV charging power at node $n$ at time $t$ [MW] \\
+$p^{dis}_{n,t}$      & aggregate EV discharging (V2G) power at node $n$ at time $t$ [MW] \\
+$f_{l,t}$            & active power flow on line $l$ at time $t$ [MW] \\
+$\theta_{n,t}$       & voltage phase angle at node $n$ at time $t$ [rad] \\
+
+\midrule
+% -----------------------------------------------------------
+\multicolumn{2}{l}{\textbf{EV State and Mobility Variables}} \\
+$e_{n,t}$            & aggregate state of charge (SoC) of EVs parked at station $n$ at time $t$ [MWh] \\
+$x_{n,t}$            & number of EVs available (parked) at station $n$ at time $t$ [vehicles] \\
+$d^{EV}_{n,t}$       & number of EVs departing station $n$ at time $t$ [vehicles/h] \\
+$r_{n,t}$            & number of EVs returning to station $n$ at time $t$ [vehicles/h] \\
+
+\midrule
+% -----------------------------------------------------------
+\multicolumn{2}{l}{\textbf{Queueing Theory Variables}} \\
+$\rho_{n,t}$                    & traffic intensity at station $n$ at time $t$ [-] \\
+$a_{n,t}$                       & offered load (Erlang) at station $n$ at time $t$: $a_{n,t} = \lambda^{d}_{n,t}/\mu$ \\
+$C(x_{n,t},\, a_{n,t})$         & Erlang-C function (probability of queuing) [-] \\
+$W(x_{n,t},\, \lambda^{d}_{n,t})$ & expected user waiting time at station $n$ at time $t$ [h] \\
+
+\midrule
+% -----------------------------------------------------------
+\multicolumn{2}{l}{\textbf{Dual Variables (Shadow Prices)}} \\
+$\lambda^{LMP}_{n,t}$   & Locational Marginal Price at node $n$ at time $t$ [\$/MWh];
+                          dual of nodal power balance~\eqref{eq:power_balance} \\
+$\mu_{n,t}$             & mobility scarcity price at station $n$ at time $t$ [\$/vehicle];
+                          dual of mobility--energy coupling constraint~\eqref{eq:mobility_coupling} \\
+$\pi_{n,t}$             & composite incentive signal at station $n$ at time $t$ [\$/vehicle] \\
+
+\midrule
+% -----------------------------------------------------------
+\multicolumn{2}{l}{\textbf{Network Parameters}} \\
+$B_l$                & susceptance of line $l$ [pu] \\
+$\bar{F}_l$          & thermal capacity of line $l$ [MW] \\
+$d_{n,t}$            & non-EV electricity demand at node $n$ at time $t$ [MW] \\
+$\bar{G}_n$          & maximum generation capacity at node $n$ [MW] \\
+$c_n$                & marginal generation cost at node $n$ [\$/MWh] \\
+
+\midrule
+% -----------------------------------------------------------
+\multicolumn{2}{l}{\textbf{EV System Parameters}} \\
+$\bar{P}^{ch}$       & maximum charging rate per EV [MW/vehicle] \\
+$\bar{P}^{dis}$      & maximum discharging (V2G) rate per EV [MW/vehicle] \\
+$\eta^{ch}$          & EV charging efficiency [-] \\
+$\eta^{dis}$         & EV discharging efficiency [-] \\
+$E^{cap}$            & battery capacity per EV [MWh/vehicle] \\
+$E^{min\_trip}$      & minimum SoC per EV required to complete one trip [MWh/vehicle] \\
+$X^{total}$          & total number of EVs in the shared fleet [vehicles] \\
+$\Delta t$           & dispatch interval length [h] \\
+
+\midrule
+% -----------------------------------------------------------
+\multicolumn{2}{l}{\textbf{Queueing Parameters}} \\
+$\lambda^{d}_{n,t}$  & EV demand arrival rate at station $n$ at time $t$ [vehicles/h] \\
+$\mu$                & service rate of a single EV (availability rate) [vehicles/h] \\
+
+\midrule
+% -----------------------------------------------------------
+\multicolumn{2}{l}{\textbf{Origin--Destination (OD) Demand Model}} \\
+$\mathbf{Q}(t)$      & dynamic OD matrix at time $t$; entry $q_{ij}(t)$ gives trip flow $i\to j$ \\
+$\mathbf{Q}^{0}(t)$  & exogenous base OD matrix (calibrated from travel survey / GPS data) \\
+$q_{ij}(t)$          & trip flow from node $i$ to node $j$ at time $t$ [vehicles/h] \\
+$q^{0}_{ij}(t)$      & base OD flow; serves as prior weight in incremental logit [vehicles/h] \\
+$O_i(t)$             & trip generation at origin $i$: $O_i(t)=\sum_{j\neq i}q^{0}_{ij}(t)$ [vehicles/h] \\
+$c_{ij}$             & travel cost from $i$ to $j$ [\$/trip]; exogenous, symmetric \\
+$\gamma$             & logit price sensitivity [1/(\$/vehicle)]; $\gamma{=}0$ recovers open-loop \\
+$P(j\mid i,t)$       & incremental logit probability: user from $i$ chooses destination $j$ [-] \\
+$V_{ij}(t)$          & destination utility: $\pi_{j}(t)-c_{ij}$ [\$/vehicle] \\
+$k$                  & MSA iteration index \\
+$\varepsilon$        & MSA convergence tolerance (relative Frobenius norm of OD change) [-] \\
+
+\midrule
+% -----------------------------------------------------------
+\multicolumn{2}{l}{\textbf{Cost and Weighting Parameters}} \\
+$\kappa$             & battery degradation cost per unit energy cycled [\$/MWh] \\
+$\alpha$             & weighting coefficient for mobility waiting cost [-] \\
+$\beta$              & weighting coefficient for battery degradation cost [-] \\
+
+\end{longtable}
+}

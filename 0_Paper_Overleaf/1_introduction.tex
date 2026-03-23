@@ -1,0 +1,185 @@
+\section{Introduction}
+\label{sec:intro}
+
+The global stock of electric vehicles (EVs) has grown from fewer than one
+million units in 2015 to over 40 million by the end of 2023, and the
+International Energy Agency projects continued rapid expansion beyond
+200 million by 2030 under accelerated transition
+scenarios~\citep{iea2024GlobalEV}.
+Urban shared EV systems---in which a pooled fleet of bidirectional-capable
+vehicles serves multiple users via a common network of charging
+stations---have emerged as a particularly attractive infrastructure model:
+they reduce private car ownership, alleviate parking pressure in dense city
+centres, and present large, spatially distributed battery assets that can
+return stored energy to the distribution grid through Vehicle-to-Grid (V2G)
+technology~\citep{tian2024Integrated, liao2021Shared}.
+V2G participation in electricity markets can deliver measurable economic
+benefits: the foundational capacity and revenue analysis of
+\citet{kempton2005V2G} established the technical and economic viability of
+fleet-level V2G, and subsequent work has demonstrated dispatch cost reductions
+and meaningful support for renewable energy integration in controlled fleet
+settings~\citep{trivino2019Joint, tian2024Integrated, yilmaz2013Review}.
+In urban microgrids with tight distribution feeder constraints, nodal
+locational marginal prices (LMPs) diverge across nodes and fluctuate
+intraday as solar generation rises and falls, creating spatial and temporal
+arbitrage opportunities that V2G-equipped EVs are uniquely positioned
+to exploit.
+
+However, the joint management of mobility provision and grid services in
+\emph{free-floating} shared EV systems presents a fundamental coupling
+challenge that sets this problem class apart from conventional V2G
+scheduling.
+Unlike privately owned or fully dispatched fleet vehicles, the spatial
+distribution of free-floating shared EVs is driven by the independent,
+decentralised decisions of individual users.
+When users return vehicles to convenient but grid-suboptimal stations, two
+coupled inefficiencies arise simultaneously: (i)~a \emph{mobility shortage},
+in which understocked stations generate queueing delays that degrade service
+quality; and (ii)~a \emph{V2G shortfall}, in which overstocked nodes carry
+idle capacity while congested nodes adjacent to constrained distribution
+feeders lack local battery support.
+This spatial mismatch---between user-preferred parking locations and the
+locations where EV availability is most valuable for grid and mobility
+purposes---is the central challenge addressed in this paper.
+
+A substantial body of work addresses joint EV routing and V2G scheduling,
+but primarily for \emph{controllable} fleets in which the operator dictates
+vehicle movements.
+Trivi\~no et al.~\citep{trivino2019Joint} formulate a mixed-integer programme
+for jointly optimising the routes and V2G schedules of a private EV fleet
+in a smart-grid context, demonstrating that coordinated scheduling
+substantially reduces energy costs.
+Liu and Zhang~\citep{liu2024Electric} extend this to path optimisation under
+both charging and battery-swap modalities.
+Sayarshad~\citep{sayarshad2024Optimization} develops an integrated model for
+routing and charging coordination that accounts for power-network operational
+constraints.
+All three approaches assume centralised routing control, which is not feasible
+in free-floating shared systems where users independently choose return
+destinations.
+
+A parallel strand of research couples traffic assignment models with
+power-system dispatch to capture the feedback between EV charging demand,
+network loading, and electricity prices.
+Wei et al.~\citep{wei2018Network} established the canonical coupled
+network-equilibrium framework for this problem class, proving existence
+and uniqueness of the joint equilibrium when EV routing choices interact
+with distribution-network load flows.
+Liu and Liu~\citep{liu2023StochasticSUE} integrate stochastic user
+equilibrium (SUE) theory with trip-chain analysis to forecast the
+spatial-temporal EV charging load distribution, showing that nodal price
+signals reshape demand patterns.
+Ma et al.~\citep{ma2024PowerTransport} jointly optimise a coupled
+power-transportation network under SUE, incorporating distributed energy
+resources and demonstrating stable dual-domain convergence.
+Lv et al.~\citep{lv2021Integrated} extend this to integrated demand
+response that simultaneously alleviates congestion in both the power and
+road networks under dynamic wireless EV charging.
+Mei et al.~\citep{mei2026Multiagent} apply multi-agent heterogeneous graph
+reinforcement learning to joint EV routing and charging scheduling in a
+coupled power-transportation network, achieving near-optimal decisions
+in complex urban environments.
+However, reinforcement-learning methods sacrifice analytical tractability
+and make it difficult to extract dual variables and explicit pricing
+signals essential for designing implementable operator incentives.
+A comprehensive review by Hu et al.~\citep{hu2024Electric} confirms that
+incentive mechanism design for free-floating shared EVs under simultaneous
+power-network constraints remains an open research problem.
+
+Studies targeting shared and autonomous EV fleets with V2G have confirmed the
+economic case for fleet-level V2G participation.
+Tian et al.~\citep{tian2024Integrated} co-optimise charging infrastructure
+deployment, fleet sizing, and V2G operational scheduling for a shared
+autonomous EV system, reporting that V2G integration reduces total system
+costs by up to 12\,\% while improving renewable energy utilisation.
+Liao et al.~\citep{liao2021Shared} analyse the economic viability and
+environmental co-benefits of shared autonomous EV fleets with V2G at a
+city scale, finding that aggregated V2G capacity can meaningfully offset
+peak demand and reduce grid-side carbon emissions.
+Iacobucci et al.~\citep{iacobucci2019Optimization} similarly demonstrate
+that coordinated charge scheduling and V2G participation substantially
+reduce fleet operating costs under dynamic electricity prices.
+Qi et al.~\citep{qi2022Shared} couple SAEV fleet management with
+solar-powered urban microgrid energy dispatch, showing that co-optimisation
+improves both renewable utilisation and fleet service quality.
+These studies, however, treat fleet routing as a controllable decision variable
+and do not model the stochastic, user-driven spatial dynamics that
+characterise free-floating systems.
+
+The service quality of shared EV systems depends critically on vehicle
+availability at each station, which is inherently stochastic.
+Queueing-theoretic models have been applied to EV charging station sizing
+and infrastructure planning: Kumar et al.~\citep{kumar2022Comprehensive}
+develop an M/M/$c$-based framework for planning fast-charging stations in a
+coordinated transportation-power network, optimising the number of charging
+plugs under solar and battery storage co-location constraints.
+Pourvaziri et al.~\citep{pourvaziri2024Planning} combine deep learning with
+queueing theory to predict waiting times and inform station deployment under
+uncertain EV demand.
+Brandst\"atter et al.~\citep{brandstatter2020Location} embed an
+M($t$)/M/$n$ queueing model into a mixed-integer location optimisation
+for electric carsharing stations, jointly sizing plug capacity and spatial
+deployment under stochastic demand.
+These contributions employ queueing models for static, \emph{ex-ante} facility
+design rather than embedding queueing costs dynamically within a joint
+real-time optimisation of power dispatch and transport equilibrium.
+
+Taken together, the literature reveals a clear research gap: no existing
+framework simultaneously (i)~quantifies \emph{stochastic queueing-based
+mobility costs} arising from EV spatial imbalances as a function of
+real-time vehicle availability, (ii)~enforces \emph{network-constrained power
+dispatch} via DC optimal power flow with nodal LMP differentiation,
+(iii)~captures \emph{endogenous user destination choice} through a logit
+model embedded in a bidirectional transport-power equilibrium, and
+(iv)~derives an \emph{analytically tractable composite incentive signal}
+from first-order KKT conditions that is directly implementable by station
+operators.
+The absence of this integration leaves unanswered the fundamental question of
+whether a single unified price signal can jointly correct EV spatial
+distribution, manage distribution-level congestion, and maintain mobility
+service quality.
+
+This paper addresses this gap through five main contributions:
+\begin{enumerate}
+    \item A \textbf{linear-programming co-optimisation} framework that jointly
+          determines power dispatch, V2G schedules, and EV spatial stock via a
+          single network-constrained LP combining DC optimal power flow,
+          M/M/$c$ queueing-based mobility costs, and state-of-charge dynamics,
+          without iterative decomposition between domains.
+
+    \item Integration of a \textbf{stochastic M/M/$c$ queueing model} into the
+          optimisation objective, quantifying the marginal mobility cost of EV
+          availability as a convex, non-decreasing function of the station
+          utilisation ratio.
+
+    \item A \textbf{network-constrained} formulation with DC optimal power flow
+          and physical line thermal limits that generates node-specific LMPs,
+          enabling spatial V2G arbitrage under distribution-level congestion.
+
+    \item Derivation of a \textbf{closed-form composite incentive signal} from
+          KKT first-order conditions that simultaneously encodes LMP, mobility
+          scarcity rent, and queueing marginal cost---providing a directly
+          implementable pricing mechanism for station operators.
+
+    \item A \textbf{bidirectional transport-power equilibrium} in which EV
+          destination choice responds endogenously to the incentive signal via
+          an incremental logit model~\citep{ben-akiva1985discrete}, and the
+          resulting OD flows feed back into the power optimisation.
+          The fixed-point equilibrium---of Wardrop type~\citep{wardrop1952some}---
+          is solved by the Method of Successive
+          Averages~\citep{sheffi1985urban} and converges in
+          $\mathcal{O}(10)$ iterations for a three-node urban microgrid.
+\end{enumerate}
+
+The remainder of this paper is organised as follows.
+Section~\ref{sec:methods} presents the complete mathematical framework,
+including the LP formulation, KKT analysis, and the bidirectional equilibrium
+algorithm.
+Section~\ref{sec:study_area} describes the three-node Sendai-calibrated urban
+microgrid case study and its input data.
+Section~\ref{sec:results} presents numerical results comparing no-V2G,
+open-loop V2G, and bidirectional equilibrium scenarios.
+Section~\ref{sec:discussion} analyses the components of the composite incentive
+signal and discusses sensitivity and model limitations.
+Section~\ref{sec:conclusions} concludes with implications for practice and
+directions for future research.

@@ -1,0 +1,718 @@
+---
+title: "Optimal EV Fleet Allocation in Urban Microgrids"
+subtitle: "A Coupled Queueing and Network-Constrained Incentive Mechanism"
+author:
+  - "Author One¹ · Author Two² · Author Three³"
+institute: "¹Affiliation 1 · ²Affiliation 2 · ³Affiliation 3"
+date: "Conference 2026"
+format:
+  revealjs:
+    theme: [default, custom.scss]
+    slide-number: c/t
+    transition: slide
+    transition-speed: fast
+    highlight-style: github
+    embed-resources: true
+    width: 1280
+    height: 720
+    margin: 0.08
+    footer: "EV–Power Co-optimisation | *Applied Energy* (under review)"
+    title-slide-attributes:
+      data-background-color: "#1a3a5c"
+    html-math-method: mathjax
+---
+
+## Presentation Roadmap
+
+:::: {.columns}
+::: {.column width="55%"}
+**1. Motivation & Problem**
+- EV growth + the dual-role challenge
+- Coupling inefficiency in free-floating fleets
+
+**2. Methodology**
+- Joint LP co-optimisation
+- M/M/$c$ queueing + KKT incentive signal
+- Transport–power equilibrium (MSA)
+
+**3. Case Study**
+- 3-node Sendai-calibrated microgrid
+
+**4. Results**
+- LMP formation, V2G dispatch, incentive signal
+- OD redistribution, ablation, sensitivity
+
+**5. Conclusions & Implications**
+:::
+::: {.column width="45%"}
+::: {.highlight-box}
+**Paper submitted to** *Applied Energy*
+
+Key metrics at a glance:
+
+| | |
+|---|---|
+| V2G saving | **\$321.7/day (−4.2%)** |
+| Mobility saving | **−30%** |
+| MSA convergence | **11 iterations** |
+| Incentive peak | **+124 \$/vehicle** |
+:::
+:::
+::::
+
+# Motivation & Problem {background-color="#1a3a5c"}
+
+::: {.section-subtitle}
+The challenge of jointly managing EV fleets and urban power grids
+:::
+
+## Urban EV Fleets: A Dual-Role Asset
+
+:::: {.columns}
+::: {.column width="50%"}
+**The EV boom**
+
+- Global EV stock: **< 1 M** (2015) → **40 M** (2023)
+- IEA projects **> 200 M** by 2030
+
+**Shared EV fleets offer two value streams simultaneously:**
+
+1. **Mobility** — serve urban transport demand at shared stations
+2. **V2G (Vehicle-to-Grid)** — inject stored energy back into the distribution grid
+
+::: {.result-box}
+Urban microgrids with tight feeder constraints generate **spatial LMP differentials** — ideal for V2G arbitrage
+:::
+:::
+::: {.column width="50%"}
+**The core challenge: free-floating systems**
+
+Unlike controllable private fleets, users in free-floating shared EV systems **independently choose return destinations**.
+
+When users return to convenient-but-suboptimal stations:
+
+- **Mobility shortage** at understocked nodes → queueing delays
+- **V2G shortfall** at overstocked nodes → idle capacity
+
+::: {.warning-box}
+Existing frameworks treat EV routing as **centrally controlled** or address only **one domain** — ignoring the bidirectional coupling
+:::
+:::
+::::
+
+## The Spatial Mismatch Problem
+
+:::: {.columns}
+::: {.column width="58%"}
+**Two coupled inefficiencies arise simultaneously:**
+
+```
+User destination choice (decentralised)
+         │
+         ▼
+┌─────────────────────────────────────┐
+│ Mobility shortage          V2G      │
+│ (understocked stations)  shortfall  │
+│ → queueing delays        (overstocked│
+│                           nodes)    │
+└─────────────────────────────────────┘
+         │                   │
+    Service quality      Grid support
+    degrades             insufficient
+```
+
+**Central question:**
+Can a **single composite price signal** simultaneously correct EV spatial distribution, manage grid congestion, *and* maintain mobility service quality?
+:::
+::: {.column width="42%"}
+**Literature gaps — no existing framework:**
+
+::: {.fragment}
+① Quantifies **stochastic queueing-based** mobility costs from real-time EV availability
+:::
+::: {.fragment}
+② Enforces **network-constrained DC OPF** with nodal LMP differentiation
+:::
+::: {.fragment}
+③ Captures **endogenous user destination choice** via logit model in a bidirectional equilibrium
+:::
+::: {.fragment}
+④ Derives an **analytically tractable composite incentive signal** from KKT conditions
+:::
+:::
+::::
+
+## Our Five Contributions
+
+::: {.columns}
+::: {.column width="100%"}
+
+| # | Contribution | Key feature |
+|---|---|---|
+| **1** | **Joint LP co-optimisation** | Single LP — power dispatch + V2G + EV stock, no decomposition |
+| **2** | **M/M/$c$ queueing** embedded in LP | Marginal mobility cost as convex function of station utilisation |
+| **3** | **Network-constrained DC OPF** | Thermal limits → nodal LMPs → spatial V2G arbitrage |
+| **4** | **KKT composite incentive signal** | Closed-form 3-term price: LMP + scarcity + queueing |
+| **5** | **Bidirectional transport–power equilibrium** | Logit destination choice + MSA → Wardrop fixed point |
+
+:::
+:::
+
+::: {.highlight-box .fragment}
+**Unifying thread:** derive a single implementable price signal from first principles that jointly serves grid and mobility objectives
+:::
+
+# Methodology {background-color="#1a3a5c"}
+
+::: {.section-subtitle}
+Joint LP · M/M/c queueing · KKT incentive · MSA equilibrium
+:::
+
+## Framework Architecture
+
+:::: {.columns}
+::: {.column width="42%"}
+![](figures/fig09_algorithm_loop.png){width="100%"}
+:::
+::: {.column width="58%"}
+
+::: {style="font-size:0.78em; line-height:1.55;"}
+[**① Transport layer**]{style="color:#e67e22; font-weight:700;"} &nbsp; EV availability $x_{n,t}$, arrival rate $\lambda^d_{n,t}$ from OD matrix
+
+[**② Power layer**]{style="color:#27ae60; font-weight:700;"} &nbsp; Solve LP (DC-OPF + V2G + M/M/$c$) → dispatch + nodal LMPs
+
+[**③ KKT incentive**]{style="color:#27ae60; font-weight:700;"} &nbsp; Extract duals → composite signal $\pi_{n,t}$
+
+[**④ Logit update**]{style="color:#e67e22; font-weight:700;"} &nbsp; Users update destinations based on $\pi_{n,t}$ → new OD flows
+
+[**⑤ MSA average**]{style="color:#c0392b; font-weight:700;"} &nbsp; Weighted OD average, $k \leftarrow k+1$, check $\|\Delta Q\| < \varepsilon$
+:::
+
+::: {.result-box style="margin-top:0.6em; font-size:0.82em;"}
+Converges in **11 iterations** &ensp;·&ensp; $\gamma = 0.50$ &ensp;·&ensp; $\varepsilon = 5\!\times\!10^{-4}$ &ensp;·&ensp; < 0.1 s/iter
+:::
+
+::: {style="font-size:0.72em; margin-top:0.5em; color:#555;"}
+Key coupling variable: **SoC** bridges transport and power — governs V2G capacity *and* mobility-floor feasibility
+:::
+
+:::
+::::
+
+## Joint Linear Programme
+
+**Minimise** (generation cost + V2G degradation + mobility queueing cost):
+
+$$\min \sum_{t,g} c_g p_{g,t} + \sum_{t,n} \kappa\, p^{dis}_{n,t} + \alpha \sum_{t,n} \lambda^d_{n,t}\, W\!\left(x_{n,t},\, \lambda^d_{n,t}\right)$$
+
+**Subject to:**
+
+:::: {.columns}
+::: {.column width="50%"}
+**Power domain**
+
+- Nodal power balance (DC OPF)
+- Line thermal limits → **nodal LMPs**
+- Generator capacity bounds
+:::
+::: {.column width="50%"}
+**Mobility–energy coupling**
+
+- SoC dynamics (charging/discharging)
+- Round-trip efficiency ($\eta^{ch} \cdot \eta^{dis} \approx 0.90$)
+- **Mobility floor**: $\text{SoC}_{n,t} \geq x_{n,t} \cdot E^{min}_{trip}$
+- EV stock conservation (OD flows)
+:::
+::::
+
+::: {.highlight-box .fragment}
+**Single LP formulation** — global optimality guaranteed, strong LP duality preserved → meaningful dual prices (LMPs + mobility duals)
+:::
+
+## M/M/$c$ Queueing Model
+
+Each charging station modelled as **M/M/$c$**: Poisson arrivals, exponential service, $c$ plugs
+
+**Erlang-C expected waiting time:**
+
+$$W(\rho,\, c) = \frac{C(c, \lambda/\mu)}{c\mu\,(1-\rho)}, \quad \rho = \frac{\lambda}{c\mu} < 1$$
+
+:::: {.columns}
+::: {.column width="55%"}
+**Properties enabling LP integration:**
+
+- **Closed-form** $\Rightarrow$ marginal $|\partial W/\partial x|$ computed analytically
+- **Convex, non-decreasing** in utilisation $\rho$ → compatible with LP objective
+- **Heavy-traffic regime** ($\rho \to 1$): $W \to \infty$ — captures saturation penalty
+
+::: {.result-box}
+Station parameters (Sendai-calibrated):
+$c = \{12, 9, 6\}$ plugs · $\mu = 0.75$ veh/h
+:::
+:::
+::: {.column width="45%"}
+**Why M/M/$c$?**
+
+✓ Poisson arrivals: EV users independent, memoryless
+
+✓ Erlang-C: closed form → analytical marginal cost
+
+✓ Embeds into LP without iterative subproblems
+
+::: {.smaller}
+More general models (G/G/c) lose the closed-form advantage needed for KKT analysis
+:::
+:::
+::::
+
+## Composite Incentive Signal (KKT Duality)
+
+KKT stationarity of the LP with respect to EV stock $x_{n,t}$ yields a **three-term price signal**:
+
+$$\boxed{\pi_{n,t} = \underbrace{\lambda^{LMP}_{n,t} \cdot \bar{P}^{dis} \cdot \Delta t}_{\text{① V2G revenue}} - \underbrace{\mu_{n,t} \cdot E^{min}_{trip}}_{\text{② mobility scarcity}} + \underbrace{\alpha \cdot \lambda^d_{n,t} \cdot \left|\frac{\partial W}{\partial x}\right|}_{\text{③ queueing benefit}}}$$
+
+:::: {.columns}
+::: {.column width="33%"}
+::: {.highlight-box}
+**① V2G revenue**
+Revenue from discharging one vehicle into the grid at the nodal LMP
+
+*Peaks at high-price nodes during solar congestion*
+:::
+:::
+::: {.column width="33%"}
+::: {.warning-box}
+**② Mobility scarcity**
+Penalty when mobility floor is binding ($\mu_{n,t} > 0$)
+
+*Prevents over-discharge for grid support*
+:::
+:::
+::: {.column width="33%"}
+::: {.result-box}
+**③ Queueing benefit**
+Waiting-time relief from adding one vehicle to a congested station
+
+*Dominates during peak return hours*
+:::
+:::
+::::
+
+::: {.key-finding .fragment}
+$\pi_{n,t}$ is **directly implementable**: station operators broadcast this signal; drivers self-select destinations via logit model
+:::
+
+## Transport–Power Equilibrium (MSA)
+
+**Logit destination choice** — user probability of choosing destination $j$ from origin $i$:
+
+$$P(j \mid i) \;\propto\; q^0_{ij} \cdot \exp\!\left(\beta\, \pi_j\right), \quad \beta = 0.50 \text{ [veh/\$]}$$
+
+**Method of Successive Averages (MSA)** — converges to Wardrop fixed point:
+
+$$Q^{(k+1)} = \left(1 - \frac{1}{k}\right) Q^{(k)} + \frac{1}{k}\, Q^{new,\,(k)}$$
+
+:::: {.columns}
+::: {.column width="55%"}
+**Wardrop equilibrium condition:**
+
+$$\pi^*_j - c_{ij} = \text{const} \quad \forall\, j \text{ with } q^*_{ij} > 0$$
+
+No driver can improve utility by unilaterally switching destination
+:::
+::: {.column width="45%"}
+**Algorithm properties:**
+
+| Property | Value |
+|---|---|
+| Convergence | 11 iterations |
+| Tolerance $\varepsilon$ | $5 \times 10^{-4}$ |
+| LP solve time | < 0.1 s/iter |
+| $\beta = 0$ | reproduces base OD exactly |
+:::
+::::
+
+# Case Study {background-color="#1a3a5c"}
+
+::: {.section-subtitle}
+3-node Sendai-calibrated urban microgrid · 300 shared EVs · 24 hours
+:::
+
+## 3-Node Sendai-Calibrated Microgrid
+
+:::: {.columns}
+::: {.column width="50%"}
+![](figures/fig01_topology.png){width="100%"}
+:::
+::: {.column width="50%"}
+**Network & Generation**
+
+| Node | Type | Capacity | Cost |
+|---|---|---|---|
+| **Res** | Baseload | 5 MW | 40 \$/MWh |
+| **Res** | Solar PV | 4 MW peak | 0 \$/MWh |
+| **Com** | Peaker | 4 MW | **130 \$/MWh** |
+| **Ind** | Mid-merit | 3 MW | 80 \$/MWh |
+
+**Transmission lines**
+
+| Line | Limit |
+|---|---|
+| Res–Com | **1.5 MW** ← binding |
+| Com–Ind | 2.0 MW |
+| Res–Ind | 2.0 MW |
+
+**EV fleet:** 300 EVs · 40 kWh · 6 kW CHAdeMO
+**Plugs:** Res = 12 · Com = 9 · Ind = 6
+:::
+::::
+
+::: {.result-box}
+Key design choice: Res–Com thermal limit (1.5 MW) prevents cheap solar from reaching Node Com → **90 \$/MWh congestion wedge**
+:::
+
+# Results {background-color="#1a3a5c"}
+
+::: {.section-subtitle}
+LMP formation · V2G dispatch · Incentive signal · Equilibrium · Ablation
+:::
+
+## Locational Marginal Prices
+
+:::: {.columns}
+::: {.column width="65%"}
+![](figures/fig04_lmp.png){width="100%"}
+:::
+::: {.column width="35%"}
+**Three price regimes:**
+
+::: {.highlight-box}
+**00:00–09:00**
+Uniform ~40 \$/MWh
+(baseload marginal, no congestion)
+:::
+
+::: {.warning-box}
+**10:00–17:00** ← solar + congestion
+LMP$_{Res}$ = 40 \$/MWh
+LMP$_{Com}$ = **130 \$/MWh**
+Wedge = **90 \$/MWh**
+:::
+
+::: {.result-box}
+**17:00–24:00**
+V2G discharge at Com supplements supply → LMP$_{Com}$ falls
+:::
+
+**LMP range:** [17, 130] \$/MWh
+Min 17 occurs when V2G sets the marginal cost at Node Res
+:::
+::::
+
+## EV Fleet: V2G Dispatch & Arbitrage
+
+:::: {.columns}
+::: {.column width="62%"}
+![](figures/fig05_ev_dispatch.png){width="100%"}
+:::
+::: {.column width="38%"}
+**Overnight pre-charging (00:00–09:00)**
+
+~6.8 MWh charged at 40 \$/MWh across all nodes
+
+**Solar-period V2G (10:00–17:00)**
+
+| Node | V2G discharge |
+|---|---|
+| Com (130 \$/MWh) | **3.24 MWh** |
+| Res (40 \$/MWh) | 1.97 MWh |
+| Ind (80 \$/MWh) | 0.94 MWh |
+| **Total** | **6.15 MWh** |
+
+::: {.result-box}
+V2G saving: **\$321.7/day (−4.2%)**
+vs. No-V2G baseline of \$7,690
+:::
+
+**Arbitrage margin:**
+Charge 40 \$/MWh → discharge 130 \$/MWh
+Net ≈ **\$84/MWh** after degradation & losses
+:::
+::::
+
+## Key Finding: Queueing Dominates the Incentive Signal
+
+:::: {.columns}
+::: {.column width="62%"}
+![](figures/fig07_incentive_decomp.png){width="100%"}
+:::
+::: {.column width="38%"}
+**Incentive signal magnitude at 18:00 (Node Res):**
+
+| Term | Value |
+|---|---|
+| V2G revenue | ~0.5 \$/veh |
+| Mobility scarcity | ~−0.3 \$/veh |
+| **Queueing benefit** | **+124 \$/veh** |
+| **Net π** | **+124 \$/veh** |
+
+::: {.key-finding}
+Queueing term is **100× larger** than V2G at the residential return hub
+
+Station saturation — not grid pricing — is the binding constraint during peak hours
+:::
+
+Evening return spike at Node Res: $\rho \to 1$ → Erlang-C derivative $|\partial W/\partial x|$ explodes
+:::
+::::
+
+## Transport–Power Equilibrium
+
+:::: {.columns}
+::: {.column width="55%"}
+![](figures/fig09_msa_convergence.png){width="100%"}
+:::
+::: {.column width="45%"}
+**Three-scenario comparison:**
+
+| Metric | No-V2G | Open-loop | **Equil.** |
+|---|---|---|---|
+| Dispatch (\$) | 7,690 | 7,369 | **7,369** |
+| vs. baseline | — | −321.7 | −321.9 |
+| V2G (MWh) | — | 6.15 | 6.19 |
+| Mobility (\$) | 71.8 | 71.8 | **50.1** |
+| MSA iters | — | 1 | **11** |
+
+::: {.result-box}
+Equilibrium reduces mobility cost by **\$21.8 (−30%)**
+Power dispatch impact: only **−\$0.2**
+→ equilibrium mainly serves the **mobility domain**
+:::
+
+MSA convergence: oscillates in **[\$7,362–\$7,373]** before settling
+:::
+::::
+
+## OD Redistribution Under Equilibrium
+
+:::: {.columns}
+::: {.column width="65%"}
+![](figures/fig10_od_shift.png){width="100%"}
+:::
+::: {.column width="35%"}
+**Largest shift at 17:00 (PM peak):**
+
+Ind → Res: **−0.41 veh/h** (−25%)
+Ind → Com: **+0.41 veh/h**
+
+Because: $\bar{\pi}_{Com}^* = +0.47$ > $\bar{\pi}_{Res}^* = +0.20$ \$/vehicle (net of travel cost)
+
+**Daily-average EV stock:**
+
+| Node | Open-loop | Equil. |
+|---|---|---|
+| Res | 97 | **91** (−6%) |
+| Com | 112 | **119** (+6%) |
+| Ind | 90 | 89 |
+
+::: {.result-box}
+More EVs at well-plugged Node Com (12 plugs) → M/M/$c$ utilisation falls → waiting cost drops 30%
+:::
+:::
+::::
+
+## Component Ablation Analysis
+
+:::: {.columns}
+::: {.column width="55%"}
+![](figures/fig11_ablation.png){width="100%"}
+:::
+::: {.column width="45%"}
+**Five scenarios:**
+
+| ID | Description | Cost (\$) | Mob. (\$) |
+|---|---|---|---|
+| S0 | No-V2G | 7,690 | 71.8 |
+| S1 | Open-loop V2G | 7,369 | 71.8 |
+| **S2** | **Equil. V2G** | **7,369** | **50.1** |
+| S3 | No-queue ($\alpha=0$) | 7,368 | 69.2 |
+| S4 | Uncongested net. | 5,591 | 50.9 |
+
+**Key isolations:**
+
+::: {.highlight-box}
+**S3 vs S2:** Removing queueing term leaves dispatch cost unchanged but raises **mobility cost +38%** → confirms queueing term's role in OD redistribution
+:::
+
+::: {.result-box}
+**S4 vs S1:** Easing Res–Com bottleneck saves **\$1,778/day (−24%)** and collapses LMP spread from 112 → 40 \$/MWh
+:::
+:::
+::::
+
+## Sensitivity Analysis
+
+:::: {.columns}
+::: {.column width="65%"}
+![](figures/fig12_sensitivity.png){width="100%"}
+:::
+::: {.column width="35%"}
+**Four parameter sweeps:**
+
+**β (logit sensitivity):**
+Mob. cost 61.5 → 41.4 \$ (−33%)
+MSA iters 5 → 29
+
+**α (queueing weight):**
+Mob. cost 63.9 → 41.7 \$ (−35%)
+Dispatch stable ~\$7,368
+
+**Solar PV (0 → 6 MW):**
+
+::: {.warning-box}
+**Counter-intuitive:** more solar **widens** LMP spread (90 → 130 \$/MWh)
+→ increases V2G economic value
+Reason: solar suppresses LMP$_{Res}$ while Res–Com bottleneck prevents relief of Node Com
+:::
+
+**Line Res–Com (1.0 → 3.0 MW):**
+Dispatch 8,704 → 5,889 \$
+Mobility stable 49.9–51.1 \$
+:::
+::::
+
+# Conclusions {background-color="#1a3a5c"}
+
+::: {.section-subtitle}
+Summary · Policy implications · Future directions
+:::
+
+## Summary of Key Results
+
+:::: {.columns}
+::: {.column width="50%"}
+**Power domain:**
+
+::: {.result-box}
+V2G saves **\$321.7/day (−4.2%)**
+6.15 MWh discharge · 90 \$/MWh spread
+LMP range: [17, 130] \$/MWh
+:::
+
+**Mobility domain:**
+
+::: {.result-box}
+MSA equilibrium: **11 iterations**
+Mobility cost: \$71.8 → **\$50.1 (−30%)**
+EV stock shift: +6% to Node Com
+:::
+:::
+::: {.column width="50%"}
+**Incentive signal:**
+
+::: {.key-finding}
+Queueing term reaches **+124 \$/vehicle** at Node Res (18:00)
+
+100× larger than V2G term
+→ **Station congestion, not LMP, is the binding constraint at peak**
+:::
+
+**Counter-intuitive finding:**
+
+::: {.warning-box}
+Additional solar PV **widens** LMP spread and **increases V2G value** — driven by transmission bottleneck
+Implication: joint planning of EV + PV assets matters
+:::
+:::
+::::
+
+## Policy Implications
+
+::: {.columns}
+::: {.column width="100%"}
+
+**① Price queue externalities explicitly**
+LMP alone is insufficient — queueing congestion cost must enter the incentive signal
+Fleet operators and DSOs should broadcast the composite $\pi_{n,t}$, not just LMP
+
+**② Joint planning of EV charging infrastructure and distributed generation**
+Solar PV and EV charging stations interact through transmission constraints
+Sizing and siting decisions must be co-optimised
+
+**③ Monetise distribution bottleneck relief**
+
+::: {.result-box}
+Easing Res–Com line by **1 MW** ≈ **\$1,480/day** system cost reduction
+→ Provides a rigorous congestion-relief value for regulator cost–benefit analysis
+:::
+
+**④ Wardrop equilibrium as a regulatory target**
+Self-routing EV users under the incentive signal converge to a socially desirable outcome — no central dispatch required
+
+:::
+:::
+
+## Future Directions
+
+:::: {.columns}
+::: {.column width="50%"}
+**Methodological extensions:**
+
+- **Individual SoC tracking** via stochastic dynamic programming → quantify stranded-vehicle risk
+- **AC OPF** extension for reactive power and voltage constraints in low-voltage networks
+- **Robust optimisation** with solar forecast uncertainty (rolling-horizon)
+
+**Scale-up:**
+
+- City-level networks with sub-hourly resolution (15-min intervals)
+- Real-time dispatch integration
+:::
+::: {.column width="50%"}
+**Market & regulatory:**
+
+- Embedding incentive signal within distribution-level **tariff structures** (vs. wholesale market access)
+- V2G contracts + capacity charge interactions
+- Multi-stakeholder equilibrium (DSO + fleet operator + individual users)
+
+::: {.highlight-box}
+**Open-source implementation:**
+Full PyPSA/linopy code available for replication and adaptation
+3-node case: LP solves in < 0.1 s per MSA iteration
+:::
+:::
+::::
+
+## Thank You {background-color="#1a3a5c"}
+
+::: {.center}
+
+**Optimal Spatio-temporal Allocation of Shared Electric Vehicles in Urban Microgrids:**
+**A Coupled Queueing and Network-Constrained Incentive Mechanism**
+
+*Author One¹ · Author Two² · Author Three³*
+
+---
+
+**Key contributions:**
+
+| | |
+|:---|:---|
+| Joint LP (no decomposition) | DC OPF + M/M/$c$ + SoC |
+| KKT incentive signal | $\pi = $ V2G + scarcity + queueing |
+| MSA equilibrium | Wardrop fixed point in 11 iterations |
+| Main finding | Queueing dominates (124 \$/veh >> 1.4 \$/veh V2G) |
+
+---
+
+::: {.smaller}
+Contact: `xxx@xxx.xx` · *Applied Energy* (under review) · Code: open-source PyPSA
+:::
+
+:::
+
+::: {.notes}
+Thank the audience. Mention key paper highlights. Invite questions on:
+- The KKT incentive derivation (Section 3.4)
+- The counter-intuitive solar sensitivity result
+- Computational scalability to larger networks
+:::

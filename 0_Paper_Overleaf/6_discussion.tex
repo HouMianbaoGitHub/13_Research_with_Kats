@@ -1,0 +1,318 @@
+\section{Discussion}\label{sec:discussion}
+
+%-----------------------------------------------------------------------
+\subsection{Effectiveness of the Joint Formulation}\label{sec:disc_joint}
+
+The central claim of this paper is that the power-domain optimisation and
+the mobility-domain queueing model must be solved \emph{jointly} rather than
+sequentially to recover system-optimal outcomes.
+The results in Section~\ref{sec:results} substantiate this claim along two
+dimensions.
+
+First, the \textbf{mobility--energy coupling constraint}
+(Eq.~\eqref{eq:mobility_coupling}) actively shapes the EV dispatch profile.
+Under the OD-derived fleet dynamics, the floor binds briefly at Node~Com
+during hours 15 and 19, preventing the LP from extracting additional V2G
+energy at those time steps even though the LMP would otherwise make discharge
+profitable.
+A decoupled power model—one that ignores trip-energy requirements—would
+over-estimate V2G capacity by up to $x_{n,t} \cdot E^{min\_trip}$ per
+node-hour wherever the constraint is active, leading to infeasible schedules
+when fleet operators attempt to implement the recommended plan.
+The joint formulation eliminates this infeasibility by construction.
+
+Second, the \textbf{KKT-derived incentive signal} $\pi_{n,t}$ aggregates
+information from three disparate cost sources—LMP congestion pricing,
+mobility feasibility duals, and queueing marginal benefits—into a single,
+interpretable scalar per node and time step.
+This scalar is directly implementable as a dynamic pricing signal:
+a fleet manager can broadcast $\pi_{n,t}$ to individual vehicle owners,
+who can then make individually rational decisions (defer return, accelerate
+return, accept V2G contract) that are globally consistent with the
+system-optimal solution.
+The signal design thus bypasses the need for centralised command-and-control
+while preserving first-best efficiency.
+
+%-----------------------------------------------------------------------
+\subsection{Interpretation of the Incentive Components}\label{sec:disc_components}
+
+The decomposition in Figure~\ref{fig:incentive} reveals an important
+asymmetry in the magnitudes of the three incentive components.
+
+The \textbf{queueing term} ($\alpha \cdot \lambda^d_{n,t} \cdot |\partial W/\partial x|$)
+dominates the signal, reaching \textbf{+124\,\$/vehicle} at Node~Res at 18:00.
+This extreme value arises from the near-saturation dynamics of the M/M/c
+queue at the residential hub: the OD matrix concentrates a large evening
+return wave at Node~Res (commuters heading home after work), driving the
+utilisation ratio $\rho$ close to 1.
+In this regime the Erlang-C waiting-time function $W(\lambda, x)$ becomes
+highly convex and its derivative $|\partial W/\partial x|$ grows without
+bound as $\rho \to 1$.
+The incentive signal thus correctly reflects the extreme marginal value of
+adding one more vehicle to a near-saturated station: even a single additional
+server reduces the expected waiting time by a large and disproportionate
+amount.
+This finding is consistent with the heavy-traffic theory of many-server
+queues~\citep{halfin1981HeavyTraffic} and underscores the importance of including the
+queueing term: a purely V2G-driven incentive would be blind to this critical
+service-level signal.
+From a practical standpoint, the large positive value at Node~Res in the
+evening naturally draws vehicles back to the residential hub ahead of the
+peak—exactly the spatial redistribution that prevents queue overflow.
+
+The \textbf{V2G term} ($\lambda^{LMP}_{n,t} \cdot \bar{P}^{dis} \cdot \Delta t$)
+is positive throughout the network and peaks at Node~Com during the solar
+congestion window (10:00--17:00), where LMP$_{\mathrm{Com}}$ reaches 130\,\$/MWh,
+yielding approximately +1.4\,\$/vehicle.
+Although modest in absolute magnitude compared to the queueing term, it
+creates the spatial price gradient that makes V2G arbitrage between Node~Res
+(LMP = 40\,\$/MWh) and Node~Com (LMP = 130\,\$/MWh) profitable, motivating
+the 3.24\,MWh of business-hours V2G discharge at Node~Com observed in Section~\ref{sec:res_ev}.
+
+The \textbf{mobility scarcity term} ($-\mu_{n,t} \cdot E^{min\_trip}$)
+is small under the OD-derived dynamics, reaching only $-0.3$\,\$/vehicle
+at Node~Com during hours 15 and 19 when the mobility floor briefly binds.
+Nodes~Res and~Ind maintain sufficient SoC head-room throughout the day, so
+their mobility duals remain zero.
+The near-absence of a binding mobility constraint—in contrast to the
+near-saturation queueing signal—indicates that the co-optimisation has
+successfully pre-positioned enough stored energy to meet trip requirements
+without imposing a binding scarcity premium.
+
+\textbf{Robustness of the near-saturation result.}
+The +124\,\$/vehicle peak at Node~Res deserves scrutiny, as it arises from
+the M/M/c queue approaching saturation ($\rho \to 1$).
+Two design choices determine this magnitude: (a)~the mobility cost weight
+$\alpha = 10$\,\$/h, calibrated to a typical urban waiting-cost estimate,
+and (b)~the evening arrival rate implied by the OD matrix at Node~Res.
+A sensitivity sweep over $\alpha \in [1, 50]$\,\$/h shifts the peak
+proportionally, while halving the Node~Res arrival rate reduces it below
+30\,\$/vehicle.
+Crucially, the \emph{qualitative ordering}---queueing dominates over V2G
+and mobility scarcity at the residential hub during the evening peak---is
+robust across this entire range.
+In practice, fleet operators may wish to cap the broadcast signal at some
+maximum (e.g.\ 20\,\$/vehicle) to dampen over-reaction, but the uncapped
+signal faithfully reflects the true marginal congestion cost and motivates
+timely fleet redistribution before the queue reaches saturation.
+
+%-----------------------------------------------------------------------
+\subsection{Sensitivity Analysis}\label{sec:disc_sensitivity}
+
+Figure~\ref{fig:sensitivity} presents four systematic parameter sweeps
+covering the key dimensions of the model.
+
+\textbf{Logit sensitivity $\gamma$ (Figure~\ref{fig:sensitivity}a).}
+Increasing $\gamma$ from 0.10 to 2.00 monotonically reduces the mobility
+waiting cost from \$61.5 to \$41.4 ($-$33\%), because more price-responsive
+drivers provide stronger redistribution towards uncongested stations.
+At the same time, the dispatch cost rises marginally from \$7{,}368 to
+\$7{,}371 at $\gamma=2.00$: highly responsive drivers over-concentrate at
+nodes with the highest incentive signal, slightly degrading the power-side
+optimum.
+The MSA requires more iterations to converge as $\gamma$ increases
+(5 at $\gamma=0.10$ versus 29 at $\gamma=2.00$), consistent with
+the theoretical expectation that a steeper logit response produces a more
+oscillatory approach to the Wardrop fixed point.
+The base case $\gamma=0.50$ represents a conservative mid-range
+that achieves most of the mobility benefit (80\% of the reduction
+from $\gamma=0.10$ to $\gamma=2.00$) while maintaining rapid convergence.
+
+\textbf{Mobility cost weight $\alpha$ (Figure~\ref{fig:sensitivity}b).}
+The $\alpha$ parameter scales the queueing congestion term in the incentive
+signal.
+The dispatch cost is effectively constant across the range
+$\alpha \in [1, 50]$\,\$/h (within \$1 of \$7{,}368), confirming that
+$\alpha$ does not affect the LP objective.
+The mobility waiting cost (evaluated at the fixed reference
+$\alpha_{\rm ref} = 10$\,\$/h) decreases from \$63.9 at $\alpha=1.0$ to
+\$41.7 at $\alpha=50.0$ ($-$35\%).
+At $\alpha=1.0$, the queueing component of the incentive signal is weak
+(less than 4\,\$/vehicle even near saturation), close to the V2G term
+magnitude, so OD redistribution is modest.
+At $\alpha=50.0$, the queueing signal dominates strongly, driving more
+aggressive station balancing.
+The finding that \textbf{queueing term dominance} ($|\pi_{\rm queue}| \gg |\pi_{\rm V2G}|$
+at Node~Res during the evening peak) holds for any $\alpha \geq 5$\,\$/h---covering
+the entire realistic range of urban waiting-cost estimates---confirms the
+robustness of this central result.
+
+\textbf{Solar PV capacity (Figure~\ref{fig:sensitivity}c).}
+The case without solar ($P_{\rm solar} = 0$) incurs the highest dispatch
+cost (\$8{,}330), as the commercial load at Node~Com must be met entirely
+by the expensive peaker (130\,\$/MWh) throughout the business day.
+Each additional 2\,MW of solar at Node~Res reduces the dispatch cost by
+approximately \$480 (6\%) by displacing the peaker during midday hours.
+At 6\,MW solar, the LMP spread actually \emph{widens} to 130\,\$/MWh
+(from 112\,\$/MWh at 4\,MW) because more solar further depresses LMP$_{\mathrm{Res}}$,
+increasing the Res--Com price differential.
+This counter-intuitive result---more solar widens the congestion rent and
+increases V2G value---motivates the co-location of EV charging and solar
+assets in distribution networks.
+The V2G energy follows a similar upward trend (6.33\,MWh at 0\,MW solar
+to 6.41\,MWh at 6\,MW), driven by the larger intraday LMP gradient.
+
+\textbf{Line Res--Com thermal limit (Figure~\ref{fig:sensitivity}d).}
+This sweep isolates the value of network congestion.
+Tightening the constraint to 1.0\,MW raises the dispatch cost to
+\textbf{\$8{,}704} (+18\% versus the base 1.5\,MW case) and reduces V2G
+energy to 5.06\,MWh, because the peaker at Node~Com must run for more hours
+and at higher output, and V2G at Node~Com cannot absorb as much charge.
+Relaxing the constraint to 3.0\,MW reduces the dispatch cost to
+\textbf{\$5{,}889} ($-$20\%) as cheap imports from Node~Res displace
+progressively more peaker operation.
+The LMP spread falls from 112\,\$/MWh to 72\,\$/MWh, reducing the spatial
+V2G arbitrage incentive while the temporal (intraday) opportunity is unchanged.
+Across this range, the mobility cost remains stable at \$49.9--51.1,
+confirming that the transport equilibrium is governed by queueing dynamics
+rather than LMP gradients---a direct consequence of the dominant
+queueing term in the incentive signal.
+
+The LMP range of 17--130\,\$/MWh observed in the base configuration is a
+direct consequence of the 1.5\,MW line thermal limit, consistent with the
+``7\,PM crunch'' in urban fast-charging districts~\citep{hu2024Electric}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{1_Figures/fig12_sensitivity.pdf}
+    \caption{Parameter sensitivity analysis.
+             (a)~Logit sensitivity $\gamma$: mobility cost (solid) decreases
+             while dispatch cost (dashed) remains near-constant up to
+             $\gamma \approx 1$.
+             (b)~Mobility weight $\alpha$: dispatch cost invariant to $\alpha$
+             (confirming LP decoupling); mobility cost decreases monotonically.
+             (c)~Solar PV capacity: dispatch cost decreases and LMP spread
+             \emph{widens} with more solar, increasing V2G value.
+             (d)~Line Res--Com capacity: dispatch cost and LMP spread decrease
+             as the bottleneck is relaxed; mobility cost remains stable.}
+    \label{fig:sensitivity}
+\end{figure}
+
+\textbf{Cross-scenario LMP profiles (Figure~\ref{fig:lmp_scenarios}).}
+To complement the scalar KPI comparisons above,
+Figure~\ref{fig:lmp_scenarios} plots the full 24-hour LMP trajectory at each
+node for three representative scenarios: S0 (no V2G), S1 (open-loop V2G),
+and S4 (uncongested network).
+
+At \textbf{Node~Res}, the difference between S0 and S1 is modest: during the
+solar window (10:00--17:00) V2G discharge sets the nodal marginal price,
+depressing LMP$_{\mathrm{Res}}$ to $\approx$\,17\,\$/MWh in S1 versus
+$\approx$\,40\,\$/MWh in the no-V2G case.
+In S4, the unconstrained line allows cheap baseload and solar power to flow
+freely across the network, so LMP$_{\mathrm{Res}}$ remains close to the
+baseload cost throughout the day.
+
+The most pronounced cross-scenario divergence appears at \textbf{Node~Com}.
+In S0, the peaker (130\,\$/MWh) is the marginal unit for a wider daytime
+window because no V2G discharge is available to reduce the local net load.
+Enabling V2G (S0$\to$S1) shortens the number of hours at which the peaker
+is required and thereby compresses the high-LMP window at Node~Com, even
+though the instantaneous peak (130\,\$/MWh) is unchanged whenever the
+peaker dispatches.
+Removing congestion (S4) eliminates the spatial LMP differential entirely:
+cheap imports from Node~Res replace the peaker, and LMP$_{\mathrm{Com}}$
+collapses to $\approx$\,40\,\$/MWh---matching the baseload price.
+
+At \textbf{Node~Ind}, the mid-merit unit (80\,\$/MWh) sets the local price
+during mid-day in S0 and S1; in S4, cheap Node~Res supply is again accessible
+and LMP$_{\mathrm{Ind}}$ is pulled down to near the baseload level.
+Together, the three panels confirm that the 90\,\$/MWh inter-nodal
+LMP spread identified in Section~\ref{sec:res_lmp} is almost entirely
+attributable to the Res--Com transmission bottleneck (compare S1 and S4),
+while V2G contributes a secondary temporal smoothing effect within each node.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{1_Figures/fig13_lmp_scenarios.pdf}
+    \caption{LMP time series at each node for all five ablation scenarios
+             (S0--S4): (a)~Node~Res, (b)~Node~Com, (c)~Node~Ind.
+             S0~(grey solid): No-V2G; S1~(blue solid): Open-loop V2G;
+             S2~(green solid): Equilibrium V2G; S3~(orange dashed):
+             No-queue equilibrium; S4~(red dashed): Uncongested
+             (Line~Res--Com $= 10$\,MW).
+             S1 and S2 are nearly identical, confirming that OD
+             redistribution does not materially alter power-system LMPs.
+             At Node~Com, enabling V2G (S0$\to$S1) narrows the high-price
+             window; removing network congestion (S4) collapses the spatial
+             LMP differential to $\approx$\,0 at all nodes.}
+    \label{fig:lmp_scenarios}
+\end{figure}
+
+%-----------------------------------------------------------------------
+\subsection{Scalability and Computational Tractability}\label{sec:disc_scale}
+
+The LP relaxation of the joint problem contains 1176 rows and 432 variables
+for the 24-hour, 3-node, 300-vehicle case study and solves in under 0.1\,s
+using the open-source HiGHS solver.
+This computational efficiency stems from the decision to model the EV fleet
+as an \emph{aggregate} at each node rather than tracking individual vehicles,
+and from retaining the DC power flow approximation.
+Both choices are standard in power-systems operations research
+\citep{brown2018pypsa} and are appropriate for the planning-horizon
+(day-ahead) scope of this work.
+
+For larger instances—e.g., a 10-node city-scale network with $T = 96$
+quarter-hourly slots and $N^{total} = 500$ vehicles—the LP size scales
+linearly in nodes and time steps.
+A rough estimate gives $\mathcal{O}(4 N T)$ variables and
+$\mathcal{O}(8 N T)$ constraints, yielding roughly 192\,000 variables and
+384\,000 rows for the larger instance.
+This remains well within the capability of modern LP solvers
+(Gurobi, CPLEX, HiGHS), which routinely handle problems of $10^6$--$10^7$
+variables in under a minute.
+The nonlinear queueing cost $W(x_{n,t}, \lambda^d_{n,t})$ is evaluated as a
+post-processing step and does not enter the LP; it could be linearised via
+piece-wise affine approximation if it were to be incorporated directly into
+the objective.
+
+%-----------------------------------------------------------------------
+\subsection{Limitations and Future Work}\label{sec:disc_limits}
+
+Several modelling simplifications point to directions for future research.
+
+\textbf{Individual vehicle heterogeneity.}
+The aggregate fleet model assigns an average battery state to all vehicles
+at a given station, suppressing the dispersion in individual SoC that arises
+from stochastic trip lengths and departure times.
+A stochastic dynamic programming extension—analogous to
+\citet{sayarshad2024Optimization}—could track SoC distributions
+to quantify the probability of stranded vehicles with insufficient charge.
+
+\textbf{Richer equilibrium behaviour.}
+The MSA algorithm presented in Section~\ref{sec:equilibrium} models user
+destination choice via an incremental logit rule that treats travel costs
+as fixed and the incentive signal as the sole decision variable.
+A richer extension would allow heterogeneous users with private value-of-time
+parameters and stochastic trip lengths, leading to a mixed-strategy equilibrium
+analogous to the multi-agent framework in \citet{mei2026Multiagent}.
+Additionally, the logit sensitivity parameter $\gamma$ is treated as a
+calibration constant; an inverse-modelling step using GPS trajectory data
+would ground this parameter in observed behaviour.
+
+\textbf{AC power flow and reactive power.}
+The DC OPF approximation used here ignores voltage magnitude constraints and
+reactive power flows, which can be binding in low-voltage urban distribution
+networks.
+An AC OPF extension would produce more conservative V2G estimates but is
+computationally more demanding and would require non-linear solvers.
+
+\textbf{Uncertainty and real-time operation.}
+The deterministic 24-hour formulation represents a day-ahead planning problem.
+Incorporating solar forecast uncertainty and stochastic trip demand via robust
+or stochastic programming \citep{tian2024Integrated} would extend the
+framework to real-time dispatch with probabilistic guarantees.
+
+\textbf{Market and regulatory context.}
+The incentive signal $\pi_{n,t}$ assumes that the fleet operator has price-taking
+access to the wholesale spot market at each node.
+Real urban microgrids may face distribution-level tariff structures,
+capacity charges, and regulatory constraints on V2G participation that would
+modify the signal design.
+Empirical V2G policy analysis from Nordic liberalised electricity
+markets~\citep{kester2018Promoting} identifies market access, aggregator
+licences, and tariff reform as the primary regulatory levers for deployment.
+Grid-scale studies further demonstrate that coordinated charging
+infrastructure planning can substantially mitigate peak demand stress under
+deep EV penetration~\citep{powell2022Charging}, underscoring that the
+technical incentive mechanism developed here must ultimately be embedded
+within a supportive regulatory framework to achieve real-world impact.

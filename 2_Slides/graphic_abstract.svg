@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 800" width="760" height="800">
+  <defs>
+    <style>text { font-family: 'Helvetica Neue', Arial, sans-serif; }</style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#666"/>
+    </marker>
+    <marker id="arrow-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#C2185B"/>
+    </marker>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="1" dy="2" stdDeviation="2.5" flood-opacity="0.13"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="760" height="800" fill="#FAFAFA"/>
+
+  <!-- ══ TITLE ══ -->
+  <text x="380" y="36" text-anchor="middle" font-size="16" font-weight="bold" fill="#1A237E">EV Fleet × Urban Power Grid — Co-Optimisation</text>
+  <text x="380" y="55" text-anchor="middle" font-size="11" fill="#78909C" font-style="italic">A self-correcting feedback loop that balances travel convenience and energy cost</text>
+
+  <!-- ══ INPUT ══ -->
+  <rect x="230" y="68" width="300" height="60" rx="10" fill="#E8EAF6" stroke="#5C6BC0" stroke-width="2" filter="url(#sh)"/>
+  <text x="380" y="92" text-anchor="middle" font-size="13" font-weight="bold" fill="#283593">City Travel Data  &#x1F4CA;</text>
+  <text x="380" y="110" text-anchor="middle" font-size="10" fill="#555">EV trip patterns from GPS surveys &amp; trip records</text>
+  <text x="380" y="123" text-anchor="middle" font-size="10" fill="#999">Starting travel guess for the first iteration</text>
+
+  <!-- Arrow: Input → Step 1 -->
+  <line x1="380" y1="128" x2="380" y2="151" stroke="#999" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- ══ STEP 1: Transport ══ -->
+  <rect x="95" y="154" width="570" height="76" rx="10" fill="#FFF8E1" stroke="#FFA726" stroke-width="2" filter="url(#sh)"/>
+  <text x="130" y="175" font-size="9" font-weight="bold" fill="#BF360C" letter-spacing="0.5">STEP 1</text>
+  <text x="130" y="192" font-size="13" font-weight="bold" fill="#E65100">Track EV Movements  &#x1F697;</text>
+  <text x="130" y="208" font-size="10" fill="#555">Map EV arrivals at each charging hub based on current travel pattern</text>
+  <text x="130" y="222" font-size="10" fill="#999">Queueing model estimates wait times &amp; available charging slots per hub</text>
+
+  <!-- Arrow: Step 1 → Step 2 -->
+  <line x1="380" y1="230" x2="380" y2="253" stroke="#999" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- ══ STEP 2: Power optimisation ══ -->
+  <rect x="95" y="256" width="570" height="76" rx="10" fill="#E8F5E9" stroke="#43A047" stroke-width="2" filter="url(#sh)"/>
+  <text x="130" y="277" font-size="9" font-weight="bold" fill="#1B5E20" letter-spacing="0.5">STEP 2</text>
+  <text x="130" y="294" font-size="13" font-weight="bold" fill="#2E7D32">Optimise the Power Grid  &#x26A1;</text>
+  <text x="130" y="310" font-size="10" fill="#555">Dispatch generators, solar panels &amp; EV batteries to meet demand at minimum cost</text>
+  <text x="130" y="324" font-size="10" fill="#999">EVs act as mobile batteries — discharge to grid (V2G) when electricity is expensive</text>
+
+  <!-- Arrow: Step 2 → Step 3 -->
+  <line x1="380" y1="332" x2="380" y2="355" stroke="#999" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- ══ STEP 3: Incentive signal ══ -->
+  <rect x="95" y="358" width="570" height="76" rx="10" fill="#E8F5E9" stroke="#43A047" stroke-width="2" filter="url(#sh)"/>
+  <text x="130" y="379" font-size="9" font-weight="bold" fill="#1B5E20" letter-spacing="0.5">STEP 3</text>
+  <text x="130" y="396" font-size="13" font-weight="bold" fill="#2E7D32">Broadcast Charging Incentives  &#x1F4B2;</text>
+  <text x="130" y="412" font-size="10" fill="#555">Each hub publishes a price reflecting grid congestion and solar surplus</text>
+  <text x="130" y="426" font-size="10" fill="#999">Low price = spare capacity or cheap solar;  high price = network bottleneck</text>
+
+  <!-- Arrow: Step 3 → Step 4 -->
+  <line x1="380" y1="434" x2="380" y2="457" stroke="#999" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- ══ STEP 4: Driver response ══ -->
+  <rect x="95" y="460" width="570" height="76" rx="10" fill="#FFF8E1" stroke="#FFA726" stroke-width="2" filter="url(#sh)"/>
+  <text x="130" y="481" font-size="9" font-weight="bold" fill="#BF360C" letter-spacing="0.5">STEP 4</text>
+  <text x="130" y="498" font-size="13" font-weight="bold" fill="#E65100">Drivers Re-route to Better Hubs  &#x1F5FA;&#xFE0F;</text>
+  <text x="130" y="514" font-size="10" fill="#555">EV users shift toward hubs with lower prices and shorter queues</text>
+  <text x="130" y="528" font-size="10" fill="#999">Updated travel pattern gradually blended with previous round (MSA averaging)</text>
+
+  <!-- Arrow: Step 4 → Convergence check -->
+  <line x1="380" y1="536" x2="380" y2="558" stroke="#999" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- ══ CONVERGENCE DIAMOND  centre (380, 595) ══ -->
+  <polygon points="380,558 530,595 380,632 230,595" fill="#FCE4EC" stroke="#E91E8C" stroke-width="2" filter="url(#sh)"/>
+  <text x="380" y="589" text-anchor="middle" font-size="11" font-weight="bold" fill="#880E4F">Is travel pattern</text>
+  <text x="380" y="606" text-anchor="middle" font-size="11" font-weight="bold" fill="#880E4F">stable? (&#x2248;10 rounds)</text>
+
+  <!-- "No" — dashed feedback loop back to Step 1 -->
+  <text x="222" y="591" text-anchor="end" font-size="11" fill="#C2185B" font-style="italic">No</text>
+  <path d="M 230,595 L 52,595 L 52,192 L 95,192"
+        fill="none" stroke="#C2185B" stroke-width="1.8" stroke-dasharray="6,3"
+        marker-end="url(#arrow-loop)"/>
+  <text font-size="9" fill="#C2185B" font-style="italic" transform="rotate(-90,35,395)">
+    <tspan x="35" y="395">Iterate  k &#x2190; k + 1</tspan>
+  </text>
+
+  <!-- "Yes" — down to output -->
+  <text x="538" y="598" font-size="11" fill="#555" font-style="italic">Yes</text>
+  <line x1="380" y1="632" x2="380" y2="654" stroke="#999" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- ══ OUTPUT ══ -->
+  <rect x="148" y="657" width="464" height="84" rx="10" fill="#EDE7F6" stroke="#7B1FA2" stroke-width="2" filter="url(#sh)"/>
+  <text x="380" y="682" text-anchor="middle" font-size="14" font-weight="bold" fill="#4A148C">&#x2705;  Equilibrium Reached</text>
+  <text x="380" y="702" text-anchor="middle" font-size="10" fill="#555">No EV driver can improve by unilaterally switching destination</text>
+  <text x="380" y="718" text-anchor="middle" font-size="10" fill="#555">&#x2192; Minimum grid cost  ·  Maximum V2G energy  ·  Lowest travel cost</text>
+  <text x="380" y="734" text-anchor="middle" font-size="10" fill="#999">Wardrop fixed-point: system-wide optimum</text>
+
+  <!-- ══ LEGEND ══ -->
+  <rect x="95" y="757" width="570" height="30" rx="6" fill="#F5F5F5" stroke="#E0E0E0" stroke-width="1"/>
+
+  <rect x="113" y="768" width="13" height="13" fill="#FFF8E1" stroke="#FFA726" stroke-width="1.5" rx="2"/>
+  <text x="132" y="779" font-size="10" fill="#666">Transport layer</text>
+
+  <rect x="248" y="768" width="13" height="13" fill="#E8F5E9" stroke="#43A047" stroke-width="1.5" rx="2"/>
+  <text x="267" y="779" font-size="10" fill="#666">Power layer</text>
+
+  <rect x="370" y="768" width="13" height="13" fill="#FCE4EC" stroke="#E91E8C" stroke-width="1.5" rx="2"/>
+  <text x="389" y="779" font-size="10" fill="#666">Iteration / convergence</text>
+
+  <rect x="532" y="768" width="13" height="13" fill="#EDE7F6" stroke="#7B1FA2" stroke-width="1.5" rx="2"/>
+  <text x="551" y="779" font-size="10" fill="#666">Equilibrium</text>
+
+</svg>

@@ -1,0 +1,142 @@
+% fig01_topology_tikz.tex
+% Standalone TikZ figure: 3-node distribution network, horizontal SLD layout
+% Compile: pdflatex fig01_topology_tikz.tex
+
+\documentclass[tikz, border=14pt]{standalone}
+\usepackage{tikz}
+\usepackage{fontawesome5}
+\usepackage{xcolor}
+\usetikzlibrary{positioning, calc}
+
+%% ── Colour palette ─────────────────────────────────────────────────────────
+\definecolor{ResC}{HTML}{2271B2}
+\definecolor{ComC}{HTML}{D55E00}
+\definecolor{IndC}{HTML}{009E73}
+\definecolor{WireC}{HTML}{444444}
+\definecolor{GenC}{HTML}{C89600}    % amber (generator)
+\definecolor{SolC}{HTML}{D06A00}    % dark-orange (solar)
+
+%% ── Styles ─────────────────────────────────────────────────────────────────
+\tikzset{
+  %% Single info box above each node  (one colour, multi-line content)
+  genbox/.style args={#1#2}{
+    draw=#1!80!black, fill=#1!10, line width=1.2pt,
+    rounded corners=5pt, inner xsep=10pt, inner ysep=7pt,
+    font=\large, align=center, text=#1!80!black,
+    label={[font=\normalsize\itshape, text=gray!50]above:#2}
+  },
+  %% EV charging box
+  evbox/.style args={#1}{
+    draw=#1!60!black, fill=#1!10, line width=1.2pt,
+    rounded corners=5pt, inner xsep=11pt, inner ysep=8pt,
+    font=\large, align=center, text=#1!85!black
+  },
+  %% Line-capacity label
+  wirelabel/.style={
+    font=\large\bfseries, text=WireC!75,
+    fill=white, inner sep=5pt, rounded corners=3pt
+  },
+  %% Bus junction dot
+  busdot/.style args={#1}{
+    circle, minimum size=9pt, fill=#1, draw=#1!60!black, inner sep=0pt
+  }
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+%% ── Bus positions ───────────────────────────────────────────────────────────
+\coordinate (busR) at ( 0, 0);
+\coordinate (busC) at ( 7, 0);
+\coordinate (busI) at (14, 0);
+
+%% ── Transmission cables (double-stroke) ────────────────────────────────────
+\draw[WireC!22, line width=10pt, line cap=round] (busR) -- (busC);
+\draw[WireC,    line width=3pt,  line cap=round] (busR) -- (busC);
+
+\draw[WireC!22, line width=10pt, line cap=round] (busC) -- (busI);
+\draw[WireC,    line width=3pt,  line cap=round] (busC) -- (busI);
+
+%% Res→Ind bypass
+\draw[WireC!22, line width=10pt, line cap=round]
+  (busR) -- ++(0,-2.5) -- ++(14,0) -- (busI);
+\draw[WireC,    line width=3pt,  line cap=round]
+  (busR) -- ++(0,-2.5) -- ++(14,0) -- (busI);
+
+%% ── Line-capacity labels ────────────────────────────────────────────────────
+\node[wirelabel, above=7pt] at ($(busR)!0.5!(busC)$)
+  {1.5\,MW\enspace\textit{(N-1 constrained)}};
+\node[wirelabel, above=7pt] at ($(busC)!0.5!(busI)$)
+  {1.6\,MW};
+\node[wirelabel, below=5pt] at (7, -2.5)
+  {1.6\,MW\enspace (Res–Ind bypass)};
+
+%% ── Vertical stems ──────────────────────────────────────────────────────────
+\draw[WireC!55, line width=2.5pt] (busR) -- ++(0, 1.3);
+\draw[WireC!55, line width=2.5pt] (busC) -- ++(0, 1.3);
+\draw[WireC!55, line width=2.5pt] (busI) -- ++(0, 1.3);
+
+%% ── Bus junction dots ───────────────────────────────────────────────────────
+\node[busdot=ResC] at (busR) {};
+\node[busdot=ComC] at (busC) {};
+\node[busdot=IndC] at (busI) {};
+
+%% ── Building icons ──────────────────────────────────────────────────────────
+\node[font=\fontsize{50}{50}\selectfont, text=ResC]
+  (ResIcon) at (0,  3.1) {\faHome};
+\node[font=\fontsize{50}{50}\selectfont, text=ComC]
+  (ComIcon) at (7,  3.1) {\faBuilding};
+\node[font=\fontsize{50}{50}\selectfont, text=IndC]
+  (IndIcon) at (14, 3.1) {\faIndustry};
+
+%% Node name labels
+\node[font=\bfseries\Large, text=ResC,
+      below=3pt of ResIcon, anchor=north] {\textsc{Residential}};
+\node[font=\bfseries\Large, text=ComC,
+      below=3pt of ComIcon, anchor=north] {\textsc{Commercial}};
+\node[font=\bfseries\Large, text=IndC,
+      below=3pt of IndIcon, anchor=north] {\textsc{Industrial}};
+
+%% ── Generator info boxes  (one centered box per node, no side extensions) ──
+
+%%  Res: grid + solar combined into one box
+\node[genbox={GenC}{Generation (Res)}, above=1.1cm of ResIcon]
+  (genRes) {%
+    \textcolor{GenC!80!black}{\faBolt}\enspace 5\,MW\enspace 40\,\$/MWh \\[2pt]
+    \textcolor{SolC!90!black}{\faSolarPanel}\enspace 4\,MW\enspace 0\,\$/MWh
+  };
+
+%%  Com: gas peaker
+\node[genbox={GenC}{Generation (Com)}, above=1.1cm of ComIcon]
+  (genCom) {\faBolt\enspace 4\,MW\enspace 130\,\$/MWh};
+
+%%  Ind: CHP
+\node[genbox={GenC}{Generation (Ind)}, above=1.1cm of IndIcon]
+  (genInd) {\faBolt\enspace 3\,MW\enspace 80\,\$/MWh};
+
+%% Connecting lines: box south → stem top
+\draw[WireC!40, thin] (genRes.south) -- (0,  4.2);
+\draw[WireC!40, thin] (genCom.south) -- (7,  4.2);
+\draw[WireC!40, thin] (genInd.south) -- (14, 4.2);
+
+%% ── EV charging boxes ───────────────────────────────────────────────────────
+\node[evbox=ResC] (evRes) at (0,  -1.4)
+  {\faChargingStation\enspace\textbf{210\,EVs}\enspace$\cdot$\enspace12 plugs};
+\node[evbox=ComC] (evCom) at (7,  -1.4)
+  {\faChargingStation\enspace\textbf{40\,EVs}\enspace$\cdot$\enspace9 plugs};
+\node[evbox=IndC] (evInd) at (14, -1.4)
+  {\faChargingStation\enspace\textbf{50\,EVs}\enspace$\cdot$\enspace6 plugs};
+
+%% Stems: bus → EV boxes
+\draw[WireC!40, thin] (busR) -- (evRes.north);
+\draw[WireC!40, thin] (busC) -- (evCom.north);
+\draw[WireC!40, thin] (busI) -- (evInd.north);
+
+%% ── Subtitle ────────────────────────────────────────────────────────────────
+\node[font=\normalsize\itshape, text=gray!50, anchor=center] at (7, -3.5)
+  {300 shared EVs\enspace$\cdot$\enspace
+   11\,kV distribution ring\enspace$\cdot$\enspace
+   DC optimal power flow};
+
+\end{tikzpicture}
+\end{document}

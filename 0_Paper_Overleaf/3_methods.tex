@@ -1,0 +1,870 @@
+% ===============================
+% NOTE: This section contains the full mathematical formulation of the
+%       coupled queueing + network-constrained EV co-optimization model.
+%       Model developed jointly with Kats (power network side) and
+%       original queueing framework (mobility side).
+% LOG: 2026-02-28  Initial draft based on theoretical discussion.
+% ===============================
+
+\section{Coupled Queueing and Network-Constrained Co-Optimization Framework}
+\label{sec:methods}
+
+\subsection{System Architecture and Dual-Layer Coupling}
+
+The proposed framework addresses the joint optimization of two interdependent
+urban infrastructure systems: the \emph{transportation layer} and the
+\emph{power distribution layer}.
+Each shared EV charging station serves simultaneously as a mobility supply node
+and a grid-connected energy storage asset. The key coupling variable is the
+EV state of charge (SoC), which governs both V2G discharge capacity and the
+minimum energy available for the next trip. A vehicle that discharges too deeply
+to support the grid may fail to satisfy subsequent mobility demand; conversely,
+a vehicle reserved purely for mobility cannot contribute V2G services.
+
+% TODO: add system architecture figure (framework diagram)
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=\textwidth]{1_Figures/Framework.png}
+%     \caption{Dual-layer coupling framework: transportation and power distribution.}
+%     \label{fig:framework}
+% \end{figure}
+
+The formal co-optimization problem is cast as a single linear programme (LP),
+where all transportation and energy decisions are determined simultaneously.
+This single-problem formulation---in contrast to sequential or iterative
+decomposition---guarantees global system optimality and yields analytically
+meaningful dual prices (Locational Marginal Prices) that form the basis of
+the incentive mechanism derived in Section~\ref{sec:incentive}.
+
+% ---------------------------------------------------------------
+\subsection{Methodological Context and Design Choices}
+\label{sec:method_context}
+
+The framework draws on three methodological traditions in operations research
+and transportation science. This subsection positions each major modelling
+choice within the relevant literature and explains why the selected method is
+appropriate for the joint optimisation problem at hand.
+
+\textbf{Network-constrained LP and locational marginal pricing.}
+The DC optimal power flow (OPF) linearises the full AC power flow equations
+by assuming flat voltage magnitudes and small angle differences, and is the
+industry-standard formulation for day-ahead energy market clearing and
+operations planning~\citep{stott2009DC}.
+Although the DC approximation neglects reactive power and voltage magnitude
+constraints, it has two properties that are essential for our framework:
+(i)~it yields an LP whose global optimum is attained in polynomial time by
+standard simplex or interior-point methods, and (ii)~it preserves LP strong
+duality, ensuring that the dual variables of the nodal power-balance
+constraints---the Locational Marginal Prices---are uniquely defined at the
+optimum and directly recoverable as price signals.
+An AC OPF formulation would require non-linear solvers, breaking both
+properties and preventing the clean KKT analysis of
+Section~\ref{sec:incentive}.
+PyPSA provides an open-source implementation of the DC OPF as a linopy
+LP~\citep{brown2018pypsa, hofmann2023linopy}, which we extend with the
+mobility and queueing constraints developed below.
+
+\textbf{M/M/$c$ queueing for EV charging station service quality.}
+Each charging station is modelled as an M/M/$c$ queue with Poisson arrivals
+(rate $\lambda^{d}_{n,t}$), exponentially distributed service times (rate
+$\mu$), and $c$ parallel charging plugs~\citep{kleinrock1975queueing}.
+The Poisson assumption is appropriate when individual EV user arrivals are
+mutually independent and memoryless---a standard approximation in urban shared
+mobility systems~\citep{kumar2022Comprehensive, pourvaziri2024Planning}.
+The key advantage of M/M/$c$ over more general queueing models is that the
+Erlang-C formula provides a \emph{closed-form} expression for the expected
+waiting time $W(x_{n,t}, \lambda^{d}_{n,t})$, enabling the marginal benefit
+$|\partial W / \partial x|$ to be computed analytically and incorporated
+directly into the KKT stationarity condition (Section~\ref{sec:incentive}).
+In the heavy-traffic regime where the utilisation ratio $\rho \to 1$, the
+Erlang-C waiting time grows without bound at a rate characterised by the
+Halfin--Whitt scaling~\citep{halfin1981HeavyTraffic}: a single additional
+server reduces waiting time by a disproportionately large amount, which is
+exactly the mechanism that drives the dominant queueing term in the incentive
+signal at the near-saturated residential hub.
+
+\textbf{Logit destination choice and Wardrop equilibrium.}
+EV user responses to the incentive signal are modelled via the incremental
+multinomial logit~\citep{ben-akiva1985discrete}, in which the probability
+of returning to destination $j$ is proportional to
+$q^{0}_{ij} \cdot \exp(\gamma \pi_j)$.
+The logit model is analytically tractable, satisfies the random utility
+maximisation axioms~\citep{ben-akiva1985discrete}, and is the standard
+specification for travel demand modelling when aggregated choice data (rather
+than revealed individual trajectories) are available.
+The fixed-point equilibrium---in which no individual EV user can unilaterally
+improve their utility by changing destination---is of Wardrop
+type~\citep{wardrop1952some, daganzo1977traffic} and is computed via the
+Method of Successive Averages (MSA)~\citep{sheffi1985urban}, which is
+guaranteed to converge to the Wardrop fixed point under convex route
+costs~\citep{daganzo1977traffic}.
+Stochastic user equilibrium (SUE) formulations of the same class have
+previously been applied to EV charging load forecasting~\citep{liu2023StochasticSUE}
+and to jointly optimising power and transportation networks under distributed
+energy resources~\citep{ma2024PowerTransport}; the present framework extends
+these by embedding the equilibrium within a KKT-derived composite price
+signal that explicitly encodes both grid-side and mobility-side externalities.
+
+\textbf{KKT duality and incentive mechanism design.}
+The composite incentive signal is derived from the Karush--Kuhn--Tucker
+first-order optimality conditions of the joint LP~\citep{boyd2004convex}.
+Under LP strong duality, the dual variables are unique at the optimum and
+equal the marginal costs of relaxing the corresponding constraints by one
+unit~\citep{boyd2004convex}.
+This marginal-cost pricing interpretation traces to the foundational V2G
+revenue analysis of~\citet{kempton2005V2G}, which showed that the net benefit
+of V2G participation is determined by the difference between the grid's
+marginal value of stored energy (captured here by the LMP dual) and the
+vehicle's opportunity costs (mobility and degradation).
+The present paper extends this single-price framework to a \emph{composite}
+signal that aggregates three heterogeneous externalities---grid congestion,
+mobility scarcity, and queueing congestion---into a single, directly
+implementable scalar per node and time step, without requiring decomposition
+or iterative coordination between the power and mobility operators.
+
+% ---------------------------------------------------------------
+\subsection{Sets, Indices, and Parameters}
+\label{sec:sets}
+
+\textbf{Sets and indices:}
+\begin{itemize}
+    \item $\mathcal{N}$: set of charging stations (network nodes), indexed by $n, m$
+    \item $\mathcal{T}$: set of time periods (hours), indexed by $t$
+    \item $\mathcal{L}$: set of distribution lines, indexed by $l = (n,m)$
+    \item $\mathcal{G}$: set of conventional generators, indexed by $g$
+\end{itemize}
+
+\textbf{Exogenous parameters:}
+\begin{itemize}
+    \item $c_n$: marginal generation cost at node $n$ [\$/MWh]
+    \item $d_{n,t}$: non-EV electricity demand at node $n$ at time $t$ [MW]
+    \item $B_l$: susceptance of line $l$ [pu]
+    \item $\bar{F}_l$: thermal capacity of line $l$ [MW]
+    \item $\bar{P}^{ch}$, $\bar{P}^{dis}$: maximum charge/discharge rate per EV [MW/vehicle]
+    \item $\eta^{ch}$, $\eta^{dis}$: charging and discharging efficiency [-]
+    \item $E^{cap}$: battery capacity per EV [MWh/vehicle]
+    \item $E^{min\_trip}$: minimum SoC required per EV to complete one trip [MWh/vehicle]
+    \item $\kappa$: battery degradation cost per unit energy cycled [\$/MWh]
+    \item $\alpha$, $\beta$: weighting coefficients for mobility cost and degradation cost [-]
+\end{itemize}
+
+\textbf{Origin--Destination (OD) demand parameters} (defined fully in
+Section~\ref{sec:od_model}):
+\begin{itemize}
+    \item $q^{0}_{ij}(t)$: base OD flow from node $i$ to node $j$ at hour $t$
+          [vehicles/h]; $q^{0}_{ii}=0$
+    \item $c_{ij}$: travel cost from node $i$ to node $j$ [\$/trip]
+    \item $\gamma > 0$: logit price sensitivity [(\$/vehicle)$^{-1}$]
+    \item $\mu$: charging service rate per plug [vehicles/h]
+    \item $c_n$: number of charging plugs at station $n$ [-]
+\end{itemize}
+
+\noindent The EV stock $x_{n,t}$ and arrival rate $\lambda^{d}_{n,t}$
+appearing throughout the LP constraints below are \emph{derived} from
+the OD matrix $\mathbf{Q}(t)$ via the conservation equations in
+Section~\ref{sec:od_model} (Eqs.~\ref{eq:od_conservation}--\ref{eq:lam_od});
+they are treated as \emph{fixed parameters} within each LP iteration
+and updated between outer MSA iterations.
+
+% ---------------------------------------------------------------
+\subsection{Decision Variables}
+\label{sec:variables}
+
+\textbf{Power system variables:}
+\begin{itemize}
+    \item $g_{n,t} \geq 0$: power output of generator at node $n$ at time $t$ [MW]
+    \item $p^{ch}_{n,t} \geq 0$: aggregate EV charging power at node $n$ at time $t$ [MW]
+    \item $p^{dis}_{n,t} \geq 0$: aggregate EV discharging (V2G) power at node $n$ at time $t$ [MW]
+    \item $\theta_{n,t}$: voltage phase angle at node $n$ at time $t$ [rad]
+\end{itemize}
+
+\textbf{EV state variable:}
+\begin{itemize}
+    \item $e_{n,t} \geq 0$: aggregate SoC of all EVs parked at station $n$ at time $t$ [MWh]
+\end{itemize}
+
+\textbf{Mobility variable:}
+\begin{itemize}
+    \item $x_{n,t} \geq 0$: number of EVs available (parked) at station $n$ at time $t$ [vehicles]
+          (\textit{integer} variable; relaxed to continuous for tractability)
+\end{itemize}
+
+% ---------------------------------------------------------------
+\subsection{Queueing-Theoretic Mobility Cost Model}
+\label{sec:queueing}
+
+We model each charging station as an M/M/$c$ queue~\citep{kleinrock1975queueing},
+where user demand arrivals follow a Poisson process with rate $\lambda^{d}_{n,t}$
+and the number of available EVs $x_{n,t}$ constitutes the server count.
+
+\textbf{Traffic intensity:}
+\begin{equation}
+    \rho_{n,t} = \frac{\lambda^{d}_{n,t}}{x_{n,t} \cdot \mu}
+    \label{eq:rho}
+\end{equation}
+
+The system is stable if and only if $\rho_{n,t} < 1$, enforced as a hard constraint
+in the optimization.
+
+\textbf{Erlang-C formula (probability of queuing):}
+\begin{equation}
+    C\!\left(x_{n,t},\, a_{n,t}\right) =
+    \frac{\dfrac{a_{n,t}^{x_{n,t}}}{x_{n,t}!} \cdot
+          \dfrac{x_{n,t}}{x_{n,t} - a_{n,t}}}
+         {\displaystyle\sum_{k=0}^{x_{n,t}-1} \frac{a_{n,t}^{k}}{k!}
+          + \frac{a_{n,t}^{x_{n,t}}}{x_{n,t}!} \cdot
+            \frac{x_{n,t}}{x_{n,t} - a_{n,t}}}
+    \label{eq:erlangC}
+\end{equation}
+
+where $a_{n,t} = \lambda^{d}_{n,t} / \mu$ is the offered load.
+
+\textbf{Expected user waiting time:}
+\begin{equation}
+    W\!\left(x_{n,t},\, \lambda^{d}_{n,t}\right)
+    = \frac{C\!\left(x_{n,t},\, a_{n,t}\right)}{x_{n,t} \cdot \mu - \lambda^{d}_{n,t}}
+    \label{eq:waiting}
+\end{equation}
+
+This waiting time $W(\cdot)$ is convex and decreasing in $x_{n,t}$, and forms
+the mobility cost component of the objective function.
+
+% ---------------------------------------------------------------
+\subsection{Objective Function}
+\label{sec:objective}
+
+The social planner minimizes the total discounted system cost over the planning
+horizon, comprising three terms: generation cost, mobility inconvenience cost,
+and EV battery degradation cost:
+
+\begin{equation}
+    \min_{\mathbf{g},\, \mathbf{p}^{ch},\, \mathbf{p}^{dis},\, \mathbf{e},\, \mathbf{x},\, \boldsymbol{\theta}}
+    \sum_{t \in \mathcal{T}} \left[
+        \underbrace{\sum_{n \in \mathcal{N}} c_n\, g_{n,t}}_{\text{generation cost}}
+        +\; \alpha \underbrace{\sum_{n \in \mathcal{N}}
+            \lambda^{d}_{n,t} \cdot W\!\left(x_{n,t},\, \lambda^{d}_{n,t}\right)}_{\text{mobility waiting cost}}
+        +\; \beta \underbrace{\sum_{n \in \mathcal{N}} \kappa\,
+            p^{dis}_{n,t}}_{\text{battery degradation}}
+    \right]
+    \label{eq:objective}
+\end{equation}
+
+% NOTE: The V2G revenue term is implicitly captured through the power balance
+%       dual variable (LMP). Including it explicitly would double-count.
+%       The net effect of V2G appears in the generation cost reduction.
+
+% ---------------------------------------------------------------
+\subsection{Power Network Constraints}
+\label{sec:power}
+
+\textbf{1. Nodal power balance (Kirchhoff's Current Law):}
+
+At each node and each time period, injections must equal withdrawals:
+
+\begin{equation}
+    g_{n,t} + p^{dis}_{n,t} - p^{ch}_{n,t} - d_{n,t}
+    = \sum_{l=(n,m) \in \mathcal{L}} B_l\,(\theta_{n,t} - \theta_{m,t}),
+    \quad \forall n \in \mathcal{N},\; t \in \mathcal{T}
+    \label{eq:power_balance}
+\end{equation}
+
+The dual variable of this constraint is the \emph{Locational Marginal Price}
+$\lambda^{LMP}_{n,t}$ [\$/MWh], which reflects both the marginal generation cost
+and the value of relieving network congestion at node $n$.
+
+\textbf{2. DC power flow (Kirchhoff's Voltage Law):}
+
+The DC power flow approximation linearises the full AC OPF by assuming
+flat voltage magnitudes and small angle differences, and is widely adopted
+in day-ahead power systems operations and market clearing~\citep{stott2009DC}.
+
+\begin{equation}
+    f_{l,t} = B_l\,(\theta_{n,t} - \theta_{m,t}),
+    \quad \forall l = (n,m) \in \mathcal{L},\; t \in \mathcal{T}
+    \label{eq:dcflow}
+\end{equation}
+
+\textbf{3. Line thermal capacity:}
+
+\begin{equation}
+    -\bar{F}_l \leq f_{l,t} \leq \bar{F}_l,
+    \quad \forall l \in \mathcal{L},\; t \in \mathcal{T}
+    \label{eq:line_cap}
+\end{equation}
+
+\textbf{4. Generator output limits:}
+
+\begin{equation}
+    0 \leq g_{n,t} \leq \bar{G}_n,
+    \quad \forall n \in \mathcal{N},\; t \in \mathcal{T}
+    \label{eq:gen_limits}
+\end{equation}
+
+\textbf{5. Reference bus (slack node):}
+
+\begin{equation}
+    \theta_{ref,t} = 0, \quad \forall t \in \mathcal{T}
+    \label{eq:slack}
+\end{equation}
+
+% ---------------------------------------------------------------
+\subsection{EV Energy Constraints}
+\label{sec:ev_energy}
+
+\textbf{1. SoC dynamics (energy balance):}
+
+The aggregate SoC at station $n$ evolves over time according to net charging
+and discharging:
+
+\begin{equation}
+    e_{n,t+1} = e_{n,t}
+    + \eta^{ch}\, p^{ch}_{n,t}\, \Delta t
+    - \frac{1}{\eta^{dis}}\, p^{dis}_{n,t}\, \Delta t,
+    \quad \forall n \in \mathcal{N},\; t \in \mathcal{T}
+    \label{eq:soc_dynamics}
+\end{equation}
+
+where $\Delta t$ is the dispatch interval length [h]. Note that driving energy
+consumption is accounted for in the mobility feasibility constraint
+(Equation~\ref{eq:mobility_coupling}) rather than here, because vehicles
+that are in transit are not counted in $x_{n,t}$.
+
+\textbf{2. Charging power limit (proportional to parked EV count):}
+
+\begin{equation}
+    0 \leq p^{ch}_{n,t} \leq x_{n,t} \cdot \bar{P}^{ch},
+    \quad \forall n \in \mathcal{N},\; t \in \mathcal{T}
+    \label{eq:ch_limit}
+\end{equation}
+
+\textbf{3. Discharging (V2G) power limit:}
+
+\begin{equation}
+    0 \leq p^{dis}_{n,t} \leq x_{n,t} \cdot \bar{P}^{dis},
+    \quad \forall n \in \mathcal{N},\; t \in \mathcal{T}
+    \label{eq:dis_limit}
+\end{equation}
+
+% NOTE: Constraints (7) and (8) create the key nonlinear product x_{n,t} * P_bar.
+%       For a linearization approach, x_{n,t} can be treated as a parameter
+%       updated via alternating optimization, or big-M linearization can be used.
+
+\textbf{4. SoC capacity bounds:}
+
+\begin{equation}
+    0 \leq e_{n,t} \leq x_{n,t} \cdot E^{cap},
+    \quad \forall n \in \mathcal{N},\; t \in \mathcal{T}
+    \label{eq:soc_bounds}
+\end{equation}
+
+\textbf{5. Cyclic SoC condition (operational consistency):}
+
+\begin{equation}
+    e_{n,1} = e_{n,T+1},
+    \quad \forall n \in \mathcal{N}
+    \label{eq:cyclic}
+\end{equation}
+
+% ---------------------------------------------------------------
+\subsection{EV Mobility Constraints}
+\label{sec:ev_mobility}
+
+\textbf{1. EV count conservation (flow balance):}
+
+The number of EVs at each station evolves according to departures (demand
+service) and returns (incentive-driven):
+
+\begin{equation}
+    x_{n,t+1} = x_{n,t} - d^{EV}_{n,t} + r_{n,t}(\boldsymbol{\pi}_t),
+    \quad \forall n \in \mathcal{N},\; t \in \mathcal{T}
+    \label{eq:ev_conservation}
+\end{equation}
+
+where $d^{EV}_{n,t}$ is the realized served demand (bounded by $\min(x_{n,t},
+\lambda^d_{n,t} \Delta t)$), and $r_{n,t}(\boldsymbol{\pi}_t)$ is the return
+flow of EVs responding to the incentive signal $\boldsymbol{\pi}_t$
+(see Section~\ref{sec:incentive}).
+
+\textbf{2. System-wide EV fleet size conservation:}
+
+\begin{equation}
+    \sum_{n \in \mathcal{N}} x_{n,t} = X^{total},
+    \quad \forall t \in \mathcal{T}
+    \label{eq:fleet_size}
+\end{equation}
+
+where $X^{total}$ is the total number of EVs in the shared fleet.
+
+\textbf{3. Non-negativity and stability:}
+
+\begin{equation}
+    x_{n,t} \geq 0, \quad \rho_{n,t} < 1,
+    \quad \forall n \in \mathcal{N},\; t \in \mathcal{T}
+    \label{eq:stability}
+\end{equation}
+
+% ---------------------------------------------------------------
+\subsection{The Mobility--Energy Coupling Constraint}
+\label{sec:coupling}
+
+The following constraint is the \emph{structural link} between the
+transportation layer and the power layer. It requires that the aggregate
+SoC at each station be sufficient to cover the minimum trip energy for
+all parked EVs:
+
+\begin{equation}
+    \boxed{
+    e_{n,t} \geq x_{n,t} \cdot E^{min\_trip},
+    \quad \forall n \in \mathcal{N},\; t \in \mathcal{T}
+    }
+    \label{eq:mobility_coupling}
+\end{equation}
+
+This constraint prevents the power-system optimizer from depleting the EV
+batteries beyond the minimum mobility threshold. Without it, the V2G dispatch
+would be decoupled from travel feasibility---making optimal power dispatch
+physically infeasible for the transportation system.
+
+% NOTE: The dual variable mu_{n,t} of this constraint appears in the incentive
+%       signal derivation (Section~\ref{sec:incentive}) as the "mobility scarcity
+%       price." It is the marginal value of relaxing the trip-energy requirement
+%       by one unit.
+
+% ---------------------------------------------------------------
+\subsection{Complete Problem Statement}
+\label{sec:problem}
+
+The full co-optimization problem is:
+
+\begin{equation}
+\begin{aligned}
+    & \underset{\mathbf{g},\, \mathbf{p}^{ch},\, \mathbf{p}^{dis},\,
+                \mathbf{e},\, \mathbf{x},\, \boldsymbol{\theta}}{\text{minimize}}
+    & & \sum_{t \in \mathcal{T}} \left[
+            \sum_{n} c_n g_{n,t}
+            + \alpha \sum_{n} \lambda^{d}_{n,t} W(x_{n,t}, \lambda^{d}_{n,t})
+            + \beta \sum_{n} \kappa\, p^{dis}_{n,t}
+        \right] \\[6pt]
+    & \text{subject to}
+    & & \text{Eq.~\eqref{eq:power_balance}: nodal power balance} \\
+    & & & \text{Eq.~\eqref{eq:dcflow}: DC power flow} \\
+    & & & \text{Eq.~\eqref{eq:line_cap}: line thermal capacity} \\
+    & & & \text{Eq.~\eqref{eq:gen_limits}: generator limits} \\
+    & & & \text{Eq.~\eqref{eq:slack}: reference bus} \\
+    & & & \text{Eq.~\eqref{eq:soc_dynamics}: SoC dynamics} \\
+    & & & \text{Eq.~\eqref{eq:ch_limit}--\eqref{eq:dis_limit}: charge/discharge limits} \\
+    & & & \text{Eq.~\eqref{eq:soc_bounds}: SoC capacity bounds} \\
+    & & & \text{Eq.~\eqref{eq:cyclic}: cyclic SoC} \\
+    & & & \text{Eq.~\eqref{eq:ev_conservation}: EV flow balance} \\
+    & & & \text{Eq.~\eqref{eq:fleet_size}: fleet conservation} \\
+    & & & \text{Eq.~\eqref{eq:mobility_coupling}: \textbf{mobility--energy coupling}} \\
+    & & & \text{Eq.~\eqref{eq:stability}: stability and non-negativity}
+\end{aligned}
+\label{eq:full_problem}
+\end{equation}
+
+% ---------------------------------------------------------------
+\subsection{Composite Incentive Signal Derivation}
+\label{sec:incentive}
+
+The incentive signal is derived from the KKT (Karush--Kuhn--Tucker) optimality
+conditions of Problem~\eqref{eq:full_problem}. At optimality, the following
+dual variables are well-defined:
+
+\begin{itemize}
+    \item $\lambda^{LMP}_{n,t}$: dual of the nodal power balance
+          constraint~\eqref{eq:power_balance}, i.e., the \emph{Locational Marginal Price} [\$/MWh]
+    \item $\mu_{n,t} \geq 0$: dual of the mobility--energy coupling
+          constraint~\eqref{eq:mobility_coupling}, i.e., the \emph{mobility scarcity price}
+          [\$/vehicle]
+\end{itemize}
+
+\textbf{KKT stationarity condition with respect to $x_{n,t}$:}
+
+Taking the partial derivative of the Lagrangian $\mathcal{L}$ with respect to
+$x_{n,t}$ and setting it to zero yields:
+
+\begin{equation}
+    \frac{\partial \mathcal{L}}{\partial x_{n,t}} = 0
+    \;\Longrightarrow\;
+    \alpha\, \lambda^{d}_{n,t}
+    \underbrace{\frac{\partial W}{\partial x_{n,t}}}_{\leq\, 0}
+    +\; \mu_{n,t} \cdot E^{min\_trip}
+    -\; \lambda^{LMP}_{n,t} \cdot \bar{P}^{dis} \cdot \Delta t
+    = 0
+    \label{eq:kkt}
+\end{equation}
+
+Rearranging Equation~\eqref{eq:kkt} gives the \textbf{optimal incentive signal}
+$\pi_{n,t}$ that must be offered to EV users at station $n$ at time $t$ to
+induce system-optimal return behavior:
+
+\begin{equation}
+    \boxed{
+    \pi_{n,t}
+    = \underbrace{\lambda^{LMP}_{n,t} \cdot \bar{P}^{dis} \cdot \Delta t}_{\text{V2G grid value}}
+    -\; \underbrace{\mu_{n,t} \cdot E^{min\_trip}}_{\text{mobility scarcity cost}}
+    -\; \underbrace{\alpha\, \lambda^{d}_{n,t}
+        \left|\frac{\partial W}{\partial x_{n,t}}\right|}_{\text{queueing marginal benefit}}
+    }
+    \label{eq:incentive}
+\end{equation}
+
+\textbf{Interpretation of each term:}
+
+\begin{enumerate}
+    \item \textbf{V2G grid value} $\lambda^{LMP}_{n,t} \cdot \bar{P}^{dis} \cdot \Delta t$:
+          Revenue the grid can offer for one additional EV returning to station $n$.
+          Higher when the local node is congested or peak demand is high.
+
+    \item \textbf{Mobility scarcity cost} $\mu_{n,t} \cdot E^{min\_trip}$:
+          The shadow price of the trip-energy constraint. If the station is already
+          at its minimum SoC, this term is large, discouraging further V2G discharge
+          and redirecting incentives toward stations with surplus energy.
+
+    \item \textbf{Queueing marginal benefit}
+          $\alpha\, \lambda^{d}_{n,t} \left|\partial W / \partial x_{n,t}\right|$:
+          The mobility gain from adding one more EV to the station---the reduction
+          in aggregate user waiting time (from Kats' original queueing framework).
+          This term dominates when a station is understaffed.
+\end{enumerate}
+
+The composite signal $\pi_{n,t}$ thus encodes both the power grid's need (via LMP)
+and the mobility network's need (via the queueing marginal benefit) into a single,
+analytically tractable price signal. Its spatio-temporal variation across
+$n \in \mathcal{N}$ and $t \in \mathcal{T}$ guides EV users to return their
+vehicles to the locations and times where the combined system value is highest.
+
+% NOTE: The sign of pi_{n,t} can be negative (a penalty/charge) at overstocked
+%       stations, and positive (a reward) at understocked ones. This bidirectional
+%       pricing is essential for spatial rebalancing.
+
+% ---------------------------------------------------------------
+\subsection{PyPSA Implementation Notes}
+\label{sec:implementation}
+
+% NOTE: this subsection may be moved to an appendix before submission
+The co-optimization problem~\eqref{eq:full_problem} is implemented in PyPSA
+\citep{brown2018pypsa}---an open-source Python framework for power-system
+analysis and optimization. EVs are modeled as \texttt{StorageUnit} objects
+with time-varying capacity profiles $x_{n,t} \cdot \bar{P}^{ch/dis}$.
+The mobility--energy coupling constraint~\eqref{eq:mobility_coupling} is
+added via the \texttt{extra\_functionality} hook as a linear inequality
+over the \texttt{state\_of\_charge} variable. Dual prices are extracted
+directly from the solved LP relaxation as $\lambda^{LMP}_{n,t}$ and
+$\mu_{n,t}$, enabling closed-form computation of the incentive signal
+$\pi_{n,t}$ via Equation~\eqref{eq:incentive}.
+
+% AI: consider adding a pseudocode block or a small code snippet showing
+%     the extra_functionality callback structure
+
+% ---------------------------------------------------------------
+\subsection{Dynamic Origin--Destination Demand Model}
+\label{sec:od_model}
+
+The EV count $x_{n,t}$ and the arrival rate $\lambda^{d}_{n,t}$ appearing in
+Sections~\ref{sec:queueing}--\ref{sec:ev_mobility} are not independent inputs:
+both are governed by the same inter-nodal travel demand pattern.
+We model this demand through a \emph{dynamic Origin--Destination (OD) matrix},
+a standard construct in transportation network analysis~\citep{sheffi1985urban}.
+
+\textbf{Definition.}
+The OD matrix at time $t$ is an $|\mathcal{N}| \times |\mathcal{N}|$ matrix
+$\mathbf{Q}(t)$ whose entry $q_{ij}(t) \geq 0$ denotes the number of vehicle
+trips originating at node $i$ and destined for node $j$ per unit time
+[vehicles/h], with $q_{ii}(t)=0$.
+A \emph{base} OD matrix $\mathbf{Q}^{0}(t)$ represents the exogenous travel
+demand prevailing in the absence of any incentive signal (calibrated from
+household travel surveys or GPS traces).
+
+\textbf{EV stock conservation.}
+Given $\mathbf{Q}(t)$, the number of EVs available at node $n$ evolves as:
+
+\begin{equation}
+    x_{n,t+1} = x_{n,t}
+    + \underbrace{\sum_{j \neq n} q_{jn}(t)}_{\text{arrivals at }n}
+    - \underbrace{\sum_{j \neq n} q_{nj}(t)}_{\text{departures from }n},
+    \quad \forall n \in \mathcal{N},\; t \in \mathcal{T}
+    \label{eq:od_conservation}
+\end{equation}
+
+Fleet conservation~\eqref{eq:fleet_size} is automatically satisfied because
+total arrivals equal total departures across all nodes at every $t$.
+
+\textbf{Queueing arrival rate.}
+Vehicles arriving after completing a trip constitute the Poisson demand stream
+entering the M/M/$c$ queue at station $n$:
+
+\begin{equation}
+    \lambda^{d}_{n,t} = \sum_{j \neq n} q_{jn}(t),
+    \quad \forall n \in \mathcal{N},\; t \in \mathcal{T}
+    \label{eq:lam_od}
+\end{equation}
+
+Equations~\eqref{eq:od_conservation}--\eqref{eq:lam_od} replace the
+previously ad hoc specifications of $x_{n,t}$ and $\lambda^{d}_{n,t}$
+with quantities that share a common, physically consistent origin in travel
+demand.
+
+% ---------------------------------------------------------------
+\subsection{Bidirectional Transport--Power Coupled Equilibrium}
+\label{sec:equilibrium}
+
+\subsubsection*{The Feedback Loop}
+
+The incentive signal $\pi_{n,t}$ derived in Section~\ref{sec:incentive} is
+spatially differentiated: high where V2G revenue is large and queueing
+congestion is severe, low (or negative) where supply already exceeds demand.
+Rational EV users respond by preferring to return vehicles to high-$\pi$ nodes.
+This response modifies $\mathbf{Q}(t)$, which alters $x_{n,t}$ and
+$\lambda^{d}_{n,t}$, which in turn changes the LP solution and the resulting
+$\pi_{n,t}$.
+The system therefore exhibits a \emph{bidirectional coupling}: the power
+optimisation affects travel behaviour, and travel behaviour affects the
+optimisation inputs.
+Figure~\ref{fig:algorithm} summarises the complete iterative algorithm.
+
+% ── TikZ styles shared by all algorithm boxes ─────────────────────────────
+\tikzset{
+  ibox/.style={draw=blue!50!black,   fill=blue!10,   rounded corners=3pt,
+               text width=10.4cm, align=center,
+               inner ysep=5pt, inner xsep=8pt, font=\small},
+  tbox/.style={draw=orange!65!black, fill=orange!12, rounded corners=3pt,
+               text width=10.4cm, align=center,
+               inner ysep=5pt, inner xsep=8pt, font=\small},
+  pbox/.style={draw=green!55!black,  fill=green!12,  rounded corners=3pt,
+               text width=10.4cm, align=center,
+               inner ysep=5pt, inner xsep=8pt, font=\small},
+  mbox/.style={draw=red!45!black,    fill=red!8,     rounded corners=3pt,
+               text width=10.4cm, align=center,
+               inner ysep=5pt, inner xsep=8pt, font=\small},
+  obox/.style={draw=violet!50!black, fill=violet!10, rounded corners=3pt,
+               text width=10.4cm, align=center,
+               inner ysep=5pt, inner xsep=8pt, font=\small},
+  dbox/.style={draw=red!45!black, fill=red!8,
+               diamond, aspect=4.8,
+               text width=7.6cm, align=center,
+               inner sep=3pt, font=\small},
+  farr/.style={-{Stealth[length=5.5pt,width=4pt]}, semithick, black!60},
+  slbl/.style={font=\scriptsize\itshape, text=gray!60, anchor=east},
+}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=3.5mm]
+
+%% ── Nodes ────────────────────────────────────────────────────────────────────
+\node[ibox] (input) {%
+  \textbf{Exogenous Base OD Matrix~$\mathbf{Q}^{0}(t)$}\\[1pt]
+  (calibrated from travel surveys / GPS data)};
+
+\node[ibox, below=of input] (init) {%
+  Initialise:\quad $\mathbf{Q}^{(1)} \leftarrow \mathbf{Q}^{0}$,\quad
+  iteration $k = 1$};
+
+\node[tbox, below=of init] (evdyn) {%
+  \textbf{Transport layer~---~derive EV availability from OD}\\[2pt]
+  $x_{n,t}^{(k)},\;\lambda^{d(k)}_{n,t}
+  \;\leftarrow\;
+  \texttt{od\_to\_ev\_dynamics}(\mathbf{Q}^{(k)})$};
+
+\node[pbox, below=of evdyn] (power) {%
+  \textbf{Power layer~---~solve co-optimisation LP (PyPSA\,/\,HiGHS)}\\[2pt]
+  $\displaystyle\min_{\mathbf{g},\mathbf{p}^{ch},\mathbf{p}^{dis}}
+  \sum_{n,t} c_n\,g_{n,t}$\quad
+  s.t.\ DC-OPF,\ SoC bounds,\ mobility constraints};
+
+\node[pbox, below=of power] (kkt) {%
+  \textbf{KKT duals~---~composite incentive signal}\\[2pt]
+  $\pi^{(k)}_{n,t}
+  = \lambda^{\mathrm{LMP}}_{n,t}\bar{P}^{\mathrm{dis}}\Delta t
+  -\mu_{n,t}E^{\min\text{-}\mathrm{trip}}
+  +\alpha\,\lambda^{d}_{n,t}\bigl|\partial W/\partial x\bigr|$};
+
+\node[tbox, below=of kkt] (logit) {%
+  \textbf{Incremental logit~---~EV users update destination choice}\\[3pt]
+  $\displaystyle
+  q^{\mathrm{new}}_{ij}(t)
+  = O_i(t)\cdot
+  \frac{q^{0}_{ij}\;\exp\!\bigl(\gamma\,\pi^{(k)}_j(t)\bigr)}
+       {\sum_{l\neq i}q^{0}_{il}\;\exp\!\bigl(\gamma\,\pi^{(k)}_l(t)\bigr)}$};
+
+\node[mbox, below=of logit] (msa) {%
+  $\mathbf{Q}^{(k+1)}
+  =\bigl(1-\tfrac{1}{k}\bigr)\mathbf{Q}^{(k)}
+  +\tfrac{1}{k}\,\mathbf{Q}^{\mathrm{new}}$
+  \quad{\small (MSA step;\ $k\leftarrow k+1$)}};
+
+\node[dbox, below=5mm of msa] (conv) {%
+  $\bigl\|\mathbf{Q}^{(k+1)}-\mathbf{Q}^{(k)}\bigr\|_F
+  \big/
+  \bigl\|\mathbf{Q}^{0}\bigr\|_F
+  < \varepsilon$\;?};
+
+\node[obox, below=5mm of conv] (output) {%
+  \textbf{Equilibrium output~$(\mathbf{Q}^{*},\;\boldsymbol{\pi}^{*})$}\\[2pt]
+  Wardrop fixed point: no user can \mbox{improve} utility
+  by unilaterally switching destination};
+
+%% ── Straight arrows ──────────────────────────────────────────────────────────
+\draw[farr] (input)  -- (init);
+\draw[farr] (init)   -- (evdyn);
+\draw[farr] (evdyn)  -- (power);
+\draw[farr] (power)  -- (kkt);
+\draw[farr] (kkt)    -- (logit);
+\draw[farr] (logit)  -- (msa);
+\draw[farr] (msa)    -- (conv);
+\draw[farr] (conv.south)
+  -- node[right=3pt, font=\small\itshape]{Yes}
+  (output.north);
+
+%% ── No: loop-back arrow (left side) ─────────────────────────────────────────
+\coordinate (lo1) at ($(conv.west)  + (-1.35cm, 0)$);
+\coordinate (lo2) at ($(evdyn.west) + (-1.35cm, 0)$);
+\draw[farr]
+  (conv.west)
+    -- node[above=1pt, font=\small\itshape]{No} (lo1)
+    -- (lo2)
+    -- (evdyn.west);
+
+%% ── Side labels ──────────────────────────────────────────────────────────────
+\node[slbl] at ($(input.west) + (-1.55cm,0)$) {INPUT};
+\node[slbl] at ($(init.west)  + (-1.55cm,0)$) {INIT};
+\node[slbl] at ($(evdyn.west) + (-1.55cm,0)$) {STEP 1};
+\node[slbl] at ($(power.west) + (-1.55cm,0)$) {STEP 2};
+\node[slbl] at ($(kkt.west)   + (-1.55cm,0)$) {STEP 3};
+\node[slbl] at ($(logit.west) + (-1.55cm,0)$) {STEP 4};
+\node[slbl] at ($(msa.west)   + (-1.55cm,0)$) {STEP 5};
+\node[slbl] at ($(conv.west)  + (-1.55cm,0)$) {CHECK};
+\node[slbl] at ($(output.west)+ (-1.55cm,0)$) {OUTPUT};
+
+%% ── MSA loop bracket (right side) ────────────────────────────────────────────
+\draw[gray!35, thin]
+  ($(evdyn.north east) + (0.25cm, 0.10cm)$)
+  -- ($(msa.south east)+ (0.25cm,-0.10cm)$);
+\node[font=\scriptsize\itshape, text=gray!60, align=center]
+  at ($(kkt.east) + (1.45cm, 0)$) {MSA\\loop\\$k=1,2,\ldots$};
+
+%% ── Colour legend ────────────────────────────────────────────────────────────
+\node[below=7mm of output, font=\scriptsize] (leg) {%
+  \begin{tabular}{@{}r@{\,}l@{\hspace{8pt}}r@{\,}l@{\hspace{8pt}}
+                    r@{\,}l@{\hspace{8pt}}r@{\,}l@{\hspace{8pt}}r@{\,}l@{}}
+  \tikz\node[draw=blue!50!black,  fill=blue!10,  minimum width=5mm,
+             minimum height=3.5mm, inner sep=0]{};
+    & Exogenous &
+  \tikz\node[draw=orange!65!black,fill=orange!12,minimum width=5mm,
+             minimum height=3.5mm, inner sep=0]{};
+    & Transport layer &
+  \tikz\node[draw=green!55!black, fill=green!12, minimum width=5mm,
+             minimum height=3.5mm, inner sep=0]{};
+    & Power layer &
+  \tikz\node[draw=red!45!black,   fill=red!8,    minimum width=5mm,
+             minimum height=3.5mm, inner sep=0]{};
+    & MSA / convergence &
+  \tikz\node[draw=violet!50!black,fill=violet!10,minimum width=5mm,
+             minimum height=3.5mm, inner sep=0]{};
+    & Equilibrium \\
+  \end{tabular}};
+
+\end{tikzpicture}
+    \caption{Bidirectional transport--power coupled equilibrium algorithm.
+             Colour coding distinguishes the exogenous input (blue),
+             transport layer (orange), power layer (green),
+             MSA averaging and convergence (pink), and equilibrium output
+             (purple).
+             The algorithm converges in $\mathcal{O}(10)$ iterations for
+             the logit sensitivity $\gamma = 0.50$ used in this study.}
+    \label{fig:algorithm}
+\end{figure}
+
+We seek the \emph{transport--power coupled equilibrium}
+$(\mathbf{Q}^{*},\;\boldsymbol{\pi}^{*})$ at which no EV user can strictly
+improve their utility by unilaterally changing their return destination,
+given $\boldsymbol{\pi}^{*}$---a Wardrop-type user equilibrium in destination
+choice~\citep{wardrop1952some}.
+
+\subsubsection*{Incremental Logit Destination Choice}
+
+The utility of an EV user departing from node $i$ and returning to node
+$j \neq i$ at time $t$ is:
+
+\begin{equation}
+    V_{ij}(t) = \pi_{j}(t) - c_{ij}
+    \label{eq:utility}
+\end{equation}
+
+where $c_{ij} \geq 0$ is the \emph{travel cost} from $i$ to $j$ [\$/trip],
+exogenous and symmetric ($c_{ij}=c_{ji}$).
+The \emph{incremental logit} model~\citep{ben-akiva1985discrete} uses the base
+OD proportions as prior weights, so the incentive signal creates perturbations
+\emph{around} the base travel pattern rather than replacing it:
+
+\begin{equation}
+    \boxed{
+    P(j \mid i,\, t)
+    =
+    \frac{q^{0}_{ij}(t)\;\exp\!\bigl(\gamma\;\pi_{j}(t)\bigr)}
+         {\displaystyle\sum_{k \neq i}\; q^{0}_{ik}(t)\;\exp\!\bigl(\gamma\;\pi_{k}(t)\bigr)}
+    }
+    \label{eq:logit}
+\end{equation}
+
+where $\gamma > 0$ is the \emph{logit price sensitivity} [1/(\$/vehicle)].
+Updated OD flows conserve the trip-generation total $O_i(t)$ from each origin:
+
+\begin{equation}
+    q_{ij}(t) = O_i(t)\; P(j \mid i,\, t),
+    \qquad
+    O_i(t) \equiv \sum_{j \neq i} q^{0}_{ij}(t)
+    \label{eq:od_update}
+\end{equation}
+
+Three properties of~\eqref{eq:logit} are noteworthy.
+First, $\gamma = 0$ recovers the base OD exactly, reducing the framework to
+the open-loop model (Section~\ref{sec:problem}).
+Second, a node $j$ with $q^{0}_{ij}=0$ remains at zero regardless of $\pi_j$:
+incentives redirect existing flows but cannot instantaneously create new
+travel corridors.
+Third, the base OD captures all travel-cost frictions implicitly
+(habits, distance, road network), so $c_{ij}$ in~\eqref{eq:utility} need not
+be re-estimated---it is already embedded in $q^{0}_{ij}$.
+
+\subsubsection*{Solution Algorithm (MSA)}
+
+Combining~\eqref{eq:logit}--\eqref{eq:od_update} with the power optimisation
+and incentive signal constitutes a fixed-point problem: find
+$(\mathbf{Q}^{*},\boldsymbol{\pi}^{*})$ such that
+
+\begin{equation}
+    \mathbf{Q}^{*}(t) = \mathcal{F}\!\bigl(\mathbf{Q}^{*}(t),\;\boldsymbol{\pi}^{*}(t)\bigr)
+    \label{eq:fixed_point}
+\end{equation}
+
+where $\mathcal{F}$ denotes one complete pass through
+Eqs.~\eqref{eq:od_conservation}$\to$\eqref{eq:lam_od}$\to$\eqref{eq:full_problem}$\to$\eqref{eq:incentive}$\to$\eqref{eq:logit}$\to$\eqref{eq:od_update}.
+We solve~\eqref{eq:fixed_point} via the \emph{Method of Successive Averages}
+(MSA)~\citep{sheffi1985urban,daganzo1977traffic}:
+
+\begin{equation}
+    \mathbf{Q}^{(k+1)}(t) =
+    \Bigl(1 - \tfrac{1}{k}\Bigr)\,\mathbf{Q}^{(k)}(t)
+    \;+\;
+    \tfrac{1}{k}\;\mathcal{F}\!\bigl(\mathbf{Q}^{(k)}(t),\;\boldsymbol{\pi}^{(k)}(t)\bigr),
+    \quad k = 1, 2, \ldots
+    \label{eq:msa}
+\end{equation}
+
+initialised with $\mathbf{Q}^{(1)}=\mathbf{Q}^{0}$.
+Convergence is declared at iteration $K$ when
+
+\begin{equation}
+    \frac{\bigl\|\mathbf{Q}^{(K+1)} - \mathbf{Q}^{(K)}\bigr\|_{F}}
+         {\bigl\|\mathbf{Q}^{(0)}\bigr\|_{F}} < \varepsilon
+    \label{eq:convergence_crit}
+\end{equation}
+
+The harmonic step size $1/k$ guarantees convergence for monotone fixed-point
+mappings~\citep{sheffi1985urban}.
+Each outer iteration requires one LP solve ($\ll 1$\,s on the 3-node test
+case), making the overall algorithm computationally negligible relative to
+the modelling effort.

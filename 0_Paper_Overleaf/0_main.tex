@@ -1,0 +1,164 @@
+\documentclass[review]{elsarticle}
+
+% Essential packages
+\usepackage{lineno,hyperref}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{doi}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+% Times New Roman font
+\usepackage{times}
+\usepackage{mathptmx}
+\usepackage{geometry}
+\usepackage{siunitx}
+\usepackage{threeparttable}
+\usepackage{caption}
+\captionsetup{font=footnotesize}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\usepackage{longtable,booktabs}      % Support multipage tables with booktabs rules
+\usepackage{comment}                 % Support multi-line comments
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,calc,positioning}
+\graphicspath{{./1_Figures/}}
+
+% Custom column type definitions
+\newcolumntype{M}[1]{>{\centering\arraybackslash}m{#1}}
+\newcolumntype{J}{>{\justifying\arraybackslash}p{12cm}}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+
+% Basic settings
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\sisetup{per-mode=symbol}
+
+% Hyperlink settings
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,
+    urlcolor=cyan,
+    citecolor=red
+}
+
+% Line numbers
+\modulolinenumbers[5]
+
+% Journal info
+% TODO: update journal name before submission
+\journal{Applied Energy}
+
+% tell elsarticle to maintain citation order and compress ranges
+\biboptions{compress}
+\bibliographystyle{unsrtnat}
+
+% Global paragraph spacing setting
+\setlength{\parskip}{0.5 \baselineskip}
+
+\makeatletter
+  \renewcommand*{\cormark}[1]{\textsuperscript{\dagger}}
+\makeatother
+
+
+\begin{document}
+
+\begin{frontmatter}
+
+    % NOTE: Title follows Kats' revised version integrating power-network perspective
+    \title{Optimal Spatio-temporal Allocation of Shared Electric Vehicles in Urban Microgrids: A Coupled Queueing and Network-Constrained Incentive Mechanism}
+
+    % TODO: confirm author order and affiliations with Kats
+    \author[1]{Author One\corref{cor1}}
+    \author[2]{Author Two}
+    \author[3]{Author Three}
+    \address[1]{Affiliation 1}
+    \address[2]{Affiliation 2}
+    \address[3]{Affiliation 3}
+
+    \cortext[cor1]{Corresponding author. Email address: \texttt{xxx@xxx.xx}}
+
+    \begin{highlights}
+        \item Unified LP co-optimises V2G dispatch and M/M/c queueing costs in urban microgrids
+        \item KKT conditions yield a three-term incentive: LMP, mobility scarcity, and queueing
+        \item V2G saves \$321.7 per day (4.2\,\%) against a 90\,\$/MWh intraday LMP spread
+        \item Transport--power equilibrium reduces EV fleet waiting cost 30\,\% in 11 iterations
+        \item Additional solar PV counter-intuitively widens LMP spread, amplifying V2G value
+    \end{highlights}
+
+    \begin{abstract}
+        Urban shared electric vehicle (EV) fleets serve a dual role as flexible mobility providers
+        and distributed battery assets within city-scale microgrid networks.
+        Realising both roles simultaneously requires resolving the bidirectional coupling between
+        user destination choices and power-system prices---a feedback loop that existing single-domain
+        optimisation frameworks ignore.
+        This paper proposes a coupled transport--power equilibrium framework that jointly optimises
+        EV fleet dispatch, Vehicle-to-Grid (V2G) scheduling, and spatial reallocation incentives
+        under network-constrained Locational Marginal Pricing (LMP).
+        Each charging station is modelled as an M/M/c queueing system, and KKT duality theory is
+        used to derive a composite incentive signal decomposed into three interpretable terms:
+        V2G revenue, mobility-scarcity cost, and queueing congestion benefit.
+        The bidirectional equilibrium between the OD travel matrix and power-system prices is solved
+        via a Method of Successive Averages (MSA) algorithm that converges to a Wardrop fixed point.
+        Applied to a 3-node, 24-hour Sendai-calibrated urban microgrid with 300 shared EVs,
+        V2G reduces the daily generation cost by \$321.7 (4.2\%) relative to the no-V2G baseline,
+        delivering 6.15\,MWh of total discharge against a 90\,\$/MWh inter-nodal LMP spread.
+        The transport--power equilibrium converges in 11 iterations and reduces aggregate
+        mobility waiting costs by 30\% through incentive-driven EV redistribution.
+        The queueing congestion term dominates the incentive signal at the residential hub
+        (+124\,\$/vehicle during the evening return spike), demonstrating that station
+        saturation---not grid pricing---is the binding constraint on fleet utility during peak hours.
+        The results provide a theoretically grounded and computationally efficient mechanism for
+        managing coupled urban mobility and power infrastructure.
+    \end{abstract}
+
+    \begin{keyword}
+        Shared electric vehicles \sep Vehicle-to-Grid \sep Queueing theory \sep Locational marginal pricing \sep
+        Wardrop equilibrium \sep Transport--power coupling \sep Urban microgrid \sep Incentive mechanism
+    \end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+
+\newpage
+
+% Main content
+\input{1_introduction}
+\input{3_methods}
+\input{4_study_area_and_inputs}
+\input{5_results}
+\input{6_discussion}
+\input{7_conclusions}
+
+\newpage
+
+% References
+% TODO: populate references_ev_coopt.bib
+\bibliography{references_ev_coopt.bib}
+
+\newpage
+
+% Acknowledgments and other sections
+\section*{Acknowledgments}
+% TODO: add grant numbers and funding acknowledgments
+
+\section*{CRediT authorship contribution statement}
+% TODO: fill in contribution statement
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships
+that could have appeared to influence the work reported in this paper.
+
+\section*{Data availability}
+% TODO: add data availability statement
+
+\newpage
+
+% Nomenclature
+\input{nomenclature}
+
+\end{document}

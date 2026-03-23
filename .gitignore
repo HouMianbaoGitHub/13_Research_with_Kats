@@ -1,0 +1,37 @@
+# LaTeX build artifacts
+*.aux
+*.log
+*.bbl
+*.blg
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.spl
+*.toc
+*.lof
+*.lot
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Large backup folder
+0_Paper/12_Papers*/
+
+# Zip files
+*.zip
+
+# Kats' papers (copyright)
+0_Paper_by_Kats/
+
+# Claude Code local settings
+.claude/
+
+# VS Code Local History
+.history/
+
+# OS
+.DS_Store
+Thumbs.db
